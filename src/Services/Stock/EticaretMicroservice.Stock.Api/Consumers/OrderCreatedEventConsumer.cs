@@ -56,8 +56,9 @@ public class OrderCreatedEventConsumer : IConsumer<OrderCreatedEvent>
                     OrderId = message.OrderId,
                     BuyerId = message.BuyerId,
                     TotalPrice = message.OrderItems.Sum(x => x.Price * x.Quantity),
-                    PaymentToken = message.PaymentToken,
-                    OrderItems = message.OrderItems
+                    OrderItems = message.OrderItems,
+                    BuyerEmail = message.BuyerEmail,
+                    ShippingAddress = message.ShippingAddress
                 });
                 break;
         }

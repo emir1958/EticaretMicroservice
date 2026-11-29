@@ -21,4 +21,11 @@ public class SignalROrderNotifier : IOrderNotifier
             Status = status,
             Message = message
         }, cancellationToken);
+
+    public Task NotifyPaymentPageAsync(string buyerId, int orderId, string paymentPageUrl, CancellationToken cancellationToken = default) =>
+        _hubContext.Clients.Group(buyerId).SendAsync("ReceivePaymentPage", new
+        {
+            OrderId = orderId,
+            PaymentPageUrl = paymentPageUrl
+        }, cancellationToken);
 }

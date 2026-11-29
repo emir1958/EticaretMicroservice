@@ -12,55 +12,72 @@ public class CancelOrderActivity :
     IStateMachineActivity<OrderState, PaymentTimeoutExpired>
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IOrderNotifier _notifier;
     private readonly ILogger<CancelOrderActivity> _logger;
 
-    public CancelOrderActivity(IOrderRepository orderRepository, IOrderNotifier notifier, ILogger<CancelOrderActivity> logger)
+    public CancelOrderActivity(IOrderRepository orderRepository, ILogger<CancelOrderActivity> logger)
     {
         _orderRepository = orderRepository;
-        _notifier = notifier;
         _logger = logger;
     }
 
     public async Task Execute(BehaviorContext<OrderState, StockFailedEvent> context, IBehavior<OrderState, StockFailedEvent> next)
     {
-        await CancelAsync(context.Saga,
-            string.IsNullOrWhiteSpace(context.Message.Message)
-                ? "Siparişteki bir veya daha fazla ürün için yeterli stok bulunamadı."
-                : context.Message.Message,
-            context.CancellationToken);
+        var reason = string.IsNullOrWhiteSpace(context.Message.Message)
+            ? "Siparişteki bir veya daha fazla ürün için yeterli stok bulunamadı."
+            : context.Message.Message;
+        var failedAt = context.Message.CreatedAt;
+
+        var order = await GetOrderAsync(context.Saga);
+        order.TryMarkStockFailed(failedAt, reason);
+        await CancelAsync(context, order, failedAt, note: null, reason);
 
         await next.Execute(context);
     }
 
     public async Task Execute(BehaviorContext<OrderState, PaymentFailedEvent> context, IBehavior<OrderState, PaymentFailedEvent> next)
     {
-        await CancelAsync(context.Saga, $"Ödeme Başarısız: {context.Message.Message}", context.CancellationToken);
+        var failedAt = context.Message.CreatedAt;
+
+        var order = await GetOrderAsync(context.Saga);
+        order.TryMarkPaymentFailed(failedAt, context.Message.Message);
+        await CancelAsync(context, order, failedAt, note: null, $"Ödeme Başarısız: {context.Message.Message}");
 
         await next.Execute(context);
     }
 
     public async Task Execute(BehaviorContext<OrderState, PaymentTimeoutExpired> context, IBehavior<OrderState, PaymentTimeoutExpired> next)
     {
-        await CancelAsync(context.Saga, "Siparişiniz zaman aşımı nedeniyle iptal edildi.", context.CancellationToken);
+        var order = await GetOrderAsync(context.Saga);
+        await CancelAsync(context, order, DateTime.UtcNow, "Ödeme süresi doldu.",
+            "Siparişiniz zaman aşımı nedeniyle iptal edildi.");
 
         await next.Execute(context);
     }
 
-    private async Task CancelAsync(OrderState saga, string message, CancellationToken cancellationToken)
-    {
-        var order = await _orderRepository.GetByIdAsync(saga.OrderId)
+    private async Task<Domain.Entities.Order> GetOrderAsync(OrderState saga) =>
+        await _orderRepository.GetByIdAsync(saga.OrderId)
             ?? throw new InvalidOperationException($"OrderId {saga.OrderId} için sipariş bulunamadı.");
 
-        if (!order.TrySetStatusToCanceled())
+    // Sebep (stok/ödeme) ayrı kayıt olarak eklendiği için iptal kaydına not yalnızca zaman aşımında yazılır
+    private async Task CancelAsync(BehaviorContext<OrderState> context, Domain.Entities.Order order, DateTime canceledAt,
+        string? note, string message)
+    {
+        if (!order.TrySetStatusToCanceled(canceledAt, note))
         {
-            // Order'ı yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
+            // OrderStatus'u yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
             _logger.LogWarning("[CorrelationId: {CorrelationId}] OrderId {OrderId} zaten '{Status}' durumunda.",
-                saga.CorrelationId, order.Id, order.OrderStatus);
+                context.Saga.CorrelationId, order.Id, order.OrderStatus);
             return;
         }
 
-        await _notifier.NotifyOrderStateAsync(saga.BuyerId, order.Id, "Canceled", message, cancellationToken);
+        await context.Publish(new OrderStatusChangedEvent
+        {
+            CorrelationId = context.Saga.CorrelationId,
+            OrderId = order.Id,
+            BuyerId = context.Saga.BuyerId,
+            Status = "Canceled",
+            Message = message
+        }, context.CancellationToken);
     }
 
     public Task Faulted<TException>(BehaviorExceptionContext<OrderState, StockFailedEvent, TException> context,

@@ -1,5 +1,6 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.Text.Json.Serialization;
 
 namespace EticaretMicroservice.Catalog.Api.Models
 {
@@ -18,5 +19,19 @@ namespace EticaretMicroservice.Catalog.Api.Models
         [BsonElement("Price")]
         public decimal Price { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
+
+        public string Category { get; set; } = string.Empty;
+
+        // İndirim öncesi liste fiyatı (yalnızca gösterim). Satış fiyatı her zaman Price'tır; Order bunu doğrular.
+        public decimal? CompareAtPrice { get; set; }
+
+        public bool IsSample { get; set; }
+
+        // Kayıtta ProductSearchFields hesaplar; yalnızca arama ve sıralama için tutulur
+        [JsonIgnore]
+        public string SearchText { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public int DiscountPercent { get; set; }
     }
 }

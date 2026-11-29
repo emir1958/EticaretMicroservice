@@ -5,7 +5,7 @@ using MassTransit;
 
 namespace EticaretMicroservice.Stock.Api.Consumers;
 
-// Order saga'sı, ödeme süresi dolan (veya iptalden sonra stok rezerve edilen) sipariş için gönderir.
+// Order saga'sı, iptal edilen sipariş (ödeme süresi dolması, müşteri iptali, iptalden sonra stok ayrılması) için gönderir.
 public class ReleaseStockCommandConsumer : IConsumer<ReleaseStockCommand>
 {
     private readonly IStockService _stockService;

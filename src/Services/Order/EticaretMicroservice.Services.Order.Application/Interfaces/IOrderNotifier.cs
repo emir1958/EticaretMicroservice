@@ -5,4 +5,6 @@ namespace EticaretMicroservice.Services.Order.Application.Interfaces;
 public interface IOrderNotifier
 {
     Task NotifyOrderStateAsync(string buyerId, int orderId, string status, string message, CancellationToken cancellationToken = default);
+
+    Task NotifyPaymentPageAsync(string buyerId, int orderId, string paymentPageUrl, CancellationToken cancellationToken = default);
 }

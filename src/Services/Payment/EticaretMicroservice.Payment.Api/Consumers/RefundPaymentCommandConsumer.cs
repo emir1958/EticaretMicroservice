@@ -2,12 +2,13 @@ using EticaretMicroservice.Payment.Api.Data;
 using EticaretMicroservice.Payment.Api.Models;
 using EticaretMicroservice.Payment.Api.Services;
 using EticaretMicroservice.Shared.Commands;
+using EticaretMicroservice.Shared.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace EticaretMicroservice.Payment.Api.Consumers;
 
-// Order saga'sı, iptal edilmiş (örn. ödeme süresi dolmuş) bir sipariş için ödeme tamamlandığında gönderir.
+// Order saga'sı, iptal edilen siparişin ödemesini geri vermek için gönderir (geç gelen ödeme ya da müşteri iptali).
 // İdempotent: yalnızca Success durumundaki ödeme iade edilir; Refunded/Failed ya da kayıt yoksa hiçbir şey yapılmaz.
 public class RefundPaymentCommandConsumer : IConsumer<RefundPaymentCommand>
 {
@@ -49,13 +50,22 @@ public class RefundPaymentCommandConsumer : IConsumer<RefundPaymentCommand>
             return;
         }
 
-        var (isSuccess, failReason) = _paymentService.RefundPayment(payment.OrderId, payment.PaymentToken, payment.TotalPrice);
+        var (isSuccess, failReason) = await _paymentService.RefundPaymentAsync(payment.OrderId, payment.PaymentToken, payment.TotalPrice);
 
         // İade sessizce düşmemeli: hata fırlatılır, mesaj retry ve ardından _error kuyruğuna gider
         if (!isSuccess)
             throw new InvalidOperationException($"OrderId {message.OrderId} için iade başarısız: {failReason}");
 
         payment.Status = PaymentStatus.Refunded;
+
+        // Outbox: event, Refunded durumuyla aynı commit'te kaydedilir; iade yapılıp Order'ın haberi olmaması mümkün değil
+        await context.Publish(new PaymentRefundedEvent
+        {
+            CorrelationId = message.CorrelationId,
+            OrderId = payment.OrderId,
+            Amount = payment.TotalPrice
+        }, context.CancellationToken);
+
         await _dbContext.SaveChangesAsync(context.CancellationToken);
 
         _logger.LogWarning("[CorrelationId: {CorrelationId}] OrderId: {OrderId} için {Amount} TL iade edildi. Sebep: {Reason}",

@@ -1,3 +1,4 @@
+using EticaretMicroservice.Services.Order.Application.Consumers;
 using EticaretMicroservice.Services.Order.Application.Sagas;
 using EticaretMicroservice.Services.Order.Application.Sagas.Activities;
 using EticaretMicroservice.Services.Order.Infrastructure.Persistence;
@@ -15,6 +16,12 @@ public static class OrderMessagingExtensions
     {
         x.AddScoped<CompleteOrderActivity>();
         x.AddScoped<CancelOrderActivity>();
+        x.AddScoped<RecordPaymentActivity>();
+        x.AddScoped<RecordStockReservedActivity>();
+        x.AddScoped<CustomerCancelOrderActivity>();
+
+        x.AddConsumer<PaymentCheckoutReadyEventConsumer>();
+        x.AddConsumer<OrderStatusChangedEventConsumer>();
 
         // Saga durumu, Order aggregate'i ve outbox mesajları aynı OrderDbContext'i (ExistingDbContext) paylaşır:
         // hepsi tek bir transaction'da commit edilir.
