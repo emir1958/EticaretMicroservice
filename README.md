@@ -105,7 +105,7 @@ stateDiagram-v2
 
 **Testing and delivery**
 - Unit tests plus integration tests against **real SQL Server via Testcontainers**: saga transitions, timeouts, concurrency, refunds.
-- **GitHub Actions** CI runs the backend and frontend jobs and builds every service image; on `master` the images are pushed to GHCR (`ghcr.io/emir1958/eticaret-*`, tagged `latest` and `sha-<commit>`). `master` is protected and requires green checks.
+- **GitHub Actions** CI runs the backend and frontend jobs and builds every backend service image; on `master` the images are pushed to GHCR (`ghcr.io/emir1958/eticaret-*:latest`). `master` is protected and requires green checks.
 - **Observability**: OpenTelemetry traces and logs, viewable in the Aspire dashboard.
 
 ## Tech stack

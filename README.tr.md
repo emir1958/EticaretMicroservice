@@ -106,7 +106,7 @@ stateDiagram-v2
 
 **Test ve teslimat**
 - Birim testleri ve **Testcontainers ile gerçek SQL Server** üzerinde çalışan entegrasyon testleri: saga geçişleri, zaman aşımları, eşzamanlılık, iadeler.
-- **GitHub Actions** CI backend ve frontend job'larını çalıştırıyor ve her servisin imajını derliyor; `master`'da imajlar GHCR'a gönderiliyor (`ghcr.io/emir1958/eticaret-*`, `latest` ve `sha-<commit>` etiketleriyle). `master` korumalı ve yeşil kontrol olmadan değişiklik kabul etmiyor.
+- **GitHub Actions** CI backend ve frontend job'larını çalıştırıyor ve backend servislerin imajlarını derliyor; `master`'da imajlar GHCR'a gönderiliyor (`ghcr.io/emir1958/eticaret-*:latest`). `master` korumalı ve yeşil kontrol olmadan değişiklik kabul etmiyor.
 - **Gözlemlenebilirlik:** OpenTelemetry trace ve log'ları Aspire dashboard'da izlenebiliyor.
 
 ## Teknolojiler

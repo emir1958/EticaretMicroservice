@@ -112,82 +112,51 @@ jobs:
         env:
           VITE_API_URL: http://localhost:5000
 
-  # Her serviste Dockerfile'ın derlendiğini doğrular; yalnızca master'a push'ta imajları GHCR'a gönderir.
+  # Backend Dockerfile'larının derlendiğini doğrular; master'a push'ta imajları GHCR'a gönderir.
   # Testler geçmeden imaj yayımlanmasın diye backend job'ını bekler.
   images:
-    name: Image (${{ matrix.image }})
+    name: Images
     needs: backend
-    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: identity-api
-            context: .
-            dockerfile: src/Services/Identity/EticaretMicroservice.Identity.Api/Dockerfile
-          - image: catalog-api
-            context: .
-            dockerfile: src/Services/Catalog/EticaretMicroservice.Catalog.Api/Dockerfile
-          - image: basket-api
-            context: .
-            dockerfile: src/Services/Basket/EticaretMicroservice.Basket.Api/Dockerfile
-          - image: order-api
-            context: .
-            dockerfile: src/Services/Order/EticaretMicroservice.Services.Order.WebApi/Dockerfile
-          - image: stock-api
-            context: .
-            dockerfile: src/Services/Stock/EticaretMicroservice.Stock.Api/Dockerfile
-          - image: payment-api
-            context: .
-            dockerfile: src/Services/Payment/EticaretMicroservice.Payment.Api/Dockerfile
-          - image: gateway
-            context: .
-            dockerfile: src/Services/Gateway/EticaretMicroservice.Gateway/Dockerfile
-          - image: rabbitmq
-            context: infra/rabbitmq
-            dockerfile: infra/rabbitmq/Dockerfile
-
     env:
       PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: docker/setup-buildx-action@v4
+      - name: Build images
+        run: |
+          for entry in \
+            identity-api:src/Services/Identity/EticaretMicroservice.Identity.Api/Dockerfile \
+            catalog-api:src/Services/Catalog/EticaretMicroservice.Catalog.Api/Dockerfile \
+            basket-api:src/Services/Basket/EticaretMicroservice.Basket.Api/Dockerfile \
+            order-api:src/Services/Order/EticaretMicroservice.Services.Order.WebApi/Dockerfile \
+            stock-api:src/Services/Stock/EticaretMicroservice.Stock.Api/Dockerfile \
+            payment-api:src/Services/Payment/EticaretMicroservice.Payment.Api/Dockerfile \
+            gateway:src/Services/Gateway/EticaretMicroservice.Gateway/Dockerfile; do
+            name="${entry%%:*}"
+            file="${entry#*:}"
+            docker build -f "$file" -t "$REGISTRY/eticaret-$name:latest" .
+          done
 
       - name: Login to GHCR
         if: ${{ env.PUSH == 'true' }}
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Image metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/eticaret-${{ matrix.image }}
-          tags: |
-            type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+      - name: Push images
+        if: ${{ env.PUSH == 'true' }}
+        run: |
+          for name in identity-api catalog-api basket-api order-api stock-api payment-api gateway; do
+            docker push "$REGISTRY/eticaret-$name:latest"
+          done
 
   # Bilinen zafiyetli bağımlılık denetimi. Ayrı job: yeni bir advisory yayımlandığında kodla ilgisiz olarak
   # kırmızı olabilir, bu yüzden test sonuçlarını gölgelemez.
