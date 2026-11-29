@@ -144,6 +144,8 @@ jobs:
             file="${entry#*:}"
             docker build -f "$file" -t "$REGISTRY/eticaret-$name:latest" .
           done
+          # Frontend: nginx imajı, /api ve /orderhub isteklerini gateway'e iletir (ayrıntı: Dockerfile)
+          docker build -t "$REGISTRY/eticaret-frontend:latest" src/Clients/ecommerce-ui
 
       - name: Login to GHCR
         if: ${{ env.PUSH == 'true' }}
@@ -154,7 +156,7 @@ jobs:
       - name: Push images
         if: ${{ env.PUSH == 'true' }}
         run: |
-          for name in identity-api catalog-api basket-api order-api stock-api payment-api gateway; do
+          for name in identity-api catalog-api basket-api order-api stock-api payment-api gateway frontend; do
             docker push "$REGISTRY/eticaret-$name:latest"
           done
 
