@@ -56,10 +56,6 @@ public class CreateOrderIntegrationTests
                 ZipCode = "34728",
                 Line = "Daire: 10"
             },
-            Payment = new PaymentDto
-            {
-                PaymentToken = "tok_test_integration_token"
-            },
             OrderItems = new List<OrderItemDto>
             {
                 new()
@@ -208,7 +204,6 @@ public class CreateOrderIntegrationTests
                 Street = "Bağdat Cad.",
                 Line = "Daire: 10"
             },
-            Payment = new PaymentDto { PaymentToken = "tok_test_integration_token" },
             OrderItems = new List<OrderItemDto> { new() { ProductId = productId, ProductName = "Test Ürün", Price = 1, Quantity = 1 } }
         };
 

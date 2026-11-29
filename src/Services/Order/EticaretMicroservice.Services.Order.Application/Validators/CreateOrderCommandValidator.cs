@@ -10,14 +10,6 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
         RuleFor(x => x.BuyerId)
             .NotEmpty().WithMessage("Alıcı kimliği (BuyerId) boş olamaz.");
 
-        RuleFor(x => x.Payment)
-            .NotNull().WithMessage("Ödeme bilgileri zorunludur.")
-            .ChildRules(payment =>
-            {
-                payment.RuleFor(p => p.PaymentToken)
-                    .NotEmpty().WithMessage("Ödeme tokenı boş olamaz.");
-            });
-
         RuleFor(x => x.Address)
             .NotNull().WithMessage("Teslimat adresi zorunludur.")
             .ChildRules(addr =>

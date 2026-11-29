@@ -76,6 +76,36 @@ public class OrderSagaTests
         _driver.ReceivedDownstreamCount<RefundPaymentCommand>(c => c.OrderId == order.OrderId).Should().Be(0);
     }
 
+    // --- Bildirimler ---
+
+    // Bildirim, commit edilmemiş (geri alınabilecek) bir durumu müşteriye göstermemeli
+    [Fact]
+    public async Task PaymentCompleted_NotifiesBuyerAfterOrderIsCommitted()
+    {
+        var order = await _driver.CreateOrderAsync();
+
+        await _driver.StockReservedAsync(order);
+        await _driver.PaymentCompletedAsync(order);
+
+        var notification = await _driver.WaitForNotificationAsync(order);
+        notification.BuyerId.Should().Be(order.BuyerId);
+        notification.Status.Should().Be("Completed");
+        notification.CommittedStatus.Should().Be(OrderStatus.Tamamlandı);
+    }
+
+    [Fact]
+    public async Task StockFailed_NotifiesBuyerAfterCancellationIsCommitted()
+    {
+        var order = await _driver.CreateOrderAsync();
+
+        await _driver.StockFailedAsync(order);
+
+        var notification = await _driver.WaitForNotificationAsync(order);
+        notification.BuyerId.Should().Be(order.BuyerId);
+        notification.Status.Should().Be("Canceled");
+        notification.CommittedStatus.Should().Be(OrderStatus.IptalEdildi);
+    }
+
     // --- Saga davranışı ---
 
     // Ödeme süre içinde gelmezse sipariş iptal edilir ve rezerve stok iade edilir (saga Schedule, OrderSaga:PaymentTimeout).

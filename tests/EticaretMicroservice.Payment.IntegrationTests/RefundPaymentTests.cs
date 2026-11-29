@@ -32,7 +32,7 @@ public class RefundPaymentTests
 
         await PaymentTestHost.WaitUntilAsync(
             async () => await _db.GetStatusAsync(payment.OrderId) == PaymentStatus.Refunded, "ödeme Refunded olmalı");
-        _gateway.Verify(g => g.RefundPayment(payment.OrderId, payment.PaymentToken, 250m), Times.Once);
+        _gateway.Verify(g => g.RefundPaymentAsync(payment.OrderId, payment.PaymentToken, 250m), Times.Once);
     }
 
     // Order iadeyi bu event'ten öğrenir
@@ -107,8 +107,8 @@ public class RefundPaymentTests
     [Fact]
     public async Task Refund_WhenGatewayRejects_KeepsPaymentSuccessAndFaults()
     {
-        _gateway.Setup(g => g.RefundPayment(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<decimal>()))
-            .Returns((false, "Banka iadeyi reddetti"));
+        _gateway.Setup(g => g.RefundPaymentAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<decimal>()))
+            .ReturnsAsync((false, "Banka iadeyi reddetti"));
         var payment = await _db.SeedPaymentAsync(PaymentStatus.Success);
         await using var host = await PaymentTestHost.StartAsync(_db.ConnectionString, _gateway.Object);
 
@@ -121,14 +121,14 @@ public class RefundPaymentTests
     }
 
     private void GatewayRefundSucceeds(TimeSpan delay) =>
-        _gateway.Setup(g => g.RefundPayment(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<decimal>()))
+        _gateway.Setup(g => g.RefundPaymentAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<decimal>()))
             .Callback(() =>
             {
                 Interlocked.Increment(ref _refundCalls);
                 if (delay > TimeSpan.Zero)
                     Thread.Sleep(delay);
             })
-            .Returns((true, string.Empty));
+            .ReturnsAsync((true, string.Empty));
 
     private static RefundPaymentCommand Refund(PaymentRecord payment) => new()
     {

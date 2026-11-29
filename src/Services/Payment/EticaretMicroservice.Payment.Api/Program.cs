@@ -16,7 +16,29 @@ builder.Services.AddSharedOpenTelemetry(builder.Configuration, "Payment.Api");
 builder.Logging.AddSharedLogging(builder.Configuration, "Payment.Api");
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<IPaymentService, FakePaymentService>();
+builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SectionName));
+builder.Services.Configure<IyzicoOptions>(builder.Configuration.GetSection(IyzicoOptions.SectionName));
+builder.Services.AddScoped<CheckoutCompletionService>();
+
+var paymentProvider = builder.Configuration[$"{PaymentOptions.SectionName}:Provider"] ?? "Fake";
+
+if (string.Equals(paymentProvider, "Iyzico", StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(builder.Configuration["Iyzico:ApiKey"]) ||
+        string.IsNullOrWhiteSpace(builder.Configuration["Iyzico:SecretKey"]))
+    {
+        throw new InvalidOperationException("Iyzico:ApiKey ve Iyzico:SecretKey yapılandırması eksik!");
+    }
+
+    builder.Services.AddScoped<IPaymentService, IyzicoPaymentService>();
+
+    // Fake sağlayıcıda gerçek para yok; kaybolan callback yalnızca gerçek sağlayıcıda telafi edilmeli
+    builder.Services.AddHostedService<PendingPaymentReconciler>();
+}
+else
+{
+    builder.Services.AddScoped<IPaymentService, FakePaymentService>();
+}
 
 var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection yapılandırması eksik!");

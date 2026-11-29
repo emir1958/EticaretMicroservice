@@ -11,7 +11,6 @@ import {
   MapPin,
 } from "lucide-react";
 import { useCart } from "../../cart/CartContext";
-import type { CartItem } from "../../cart/types";
 import { useAuth } from "../../auth/AuthContext";
 import { useCartStock } from "../../cart/useCartStock";
 import { useOrderHub } from "../useOrderHub";
@@ -22,7 +21,6 @@ import type { Address } from "../types";
 import Alert from "../../../shared/components/Alert";
 import Button, { ButtonLink } from "../../../shared/components/Button";
 import EmptyState from "../../../shared/components/EmptyState";
-import FormField from "../../../shared/components/FormField";
 import Picture from "../../../shared/components/Picture";
 import { formatPrice } from "../../../shared/utils/format";
 import styles from "./CheckoutPage.module.css";
@@ -48,15 +46,11 @@ const trimAddress = (address: Address): Address => ({
 });
 
 export default function CheckoutPage() {
-  const { cart, totalAmount, clearCart, restoreCart, setIsCartOpen } = useCart();
+  const { cart, totalAmount, setIsCartOpen } = useCart();
   const { hasStockIssue } = useCartStock();
   const { isAdmin } = useAuth();
-  const { orderStatus } = useOrderHub();
+  const { orderStatus, paymentPage } = useOrderHub();
 
-  const [cardHolder, setCardHolder] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvv, setCvv] = useState("");
   const [address, setAddress] = useState(EMPTY_ADDRESS);
 
   const idempotencyKeyRef = useRef(crypto.randomUUID());
@@ -64,25 +58,14 @@ export default function CheckoutPage() {
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sepet sipariş anında temizlenir (sonuç beklenirken ikinci bir sipariş verilemesin). Sipariş iptal olursa
-  // (ödeme reddi, stok yetersizliği) kullanıcı her şeyi yeniden eklemek zorunda kalmasın diye bu kopyadan geri yüklenir.
-  const placedItemsRef = useRef<CartItem[]>([]);
-  const orderWasCanceled = createdOrderId !== null && orderStatus?.orderId === createdOrderId && orderStatus.status === "Canceled";
+  // Kart bilgileri ödeme sağlayıcısının sayfasında girilir. Sepet burada temizlenmez: ödeme başarılı olursa backend
+  // sepeti siler, başarısız olursa kullanıcı döndüğünde sepeti olduğu gibi bulur.
+  const paymentPageUrl =
+    createdOrderId !== null && paymentPage?.orderId === createdOrderId ? paymentPage.paymentPageUrl : null;
 
   useEffect(() => {
-    if (orderWasCanceled) restoreCart(placedItemsRef.current);
-  }, [orderWasCanceled, restoreCart]);
-
-  const formatCardNumber = (val: string) => {
-    const raw = val.replace(/\D/g, "").slice(0, 16);
-    return raw.match(/.{1,4}/g)?.join(" ") || raw;
-  };
-
-  const formatExpiry = (val: string) => {
-    const raw = val.replace(/\D/g, "").slice(0, 4);
-    if (raw.length >= 3) return `${raw.slice(0, 2)}/${raw.slice(2)}`;
-    return raw;
-  };
+    if (paymentPageUrl) window.location.assign(paymentPageUrl);
+  }, [paymentPageUrl]);
 
   // Admin hesabıyla sipariş verilemez (Order API de reddeder)
   if (isAdmin) {
@@ -118,27 +101,13 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (cart.length === 0) return;
 
-    const rawCard = cardNumber.replace(/\s/g, "");
-    if (rawCard.length !== 16 || cvv.length < 3 || expiry.length !== 5) {
-      setErrorMessage("Lütfen kart bilgilerinizi eksiksiz ve doğru girin.");
-      return;
-    }
-
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    // Demo ödeme: karttan yalnızca son 4 hane kullanılır (sağlayıcı entegrasyonu roadmap Faz 2).
     // Alıcı gönderilmez: backend kullanıcıyı token'dan alır, istemcinin beyanına güvenmez.
-    const paymentToken = `tok_card_${rawCard.slice(-4)}`;
-
     try {
-      const orderId = await createOrder(
-        { address: trimAddress(address), paymentToken, items: cart },
-        idempotencyKeyRef.current,
-      );
-      placedItemsRef.current = cart;
+      const orderId = await createOrder({ address: trimAddress(address), items: cart }, idempotencyKeyRef.current);
       setCreatedOrderId(orderId);
-      clearCart();
     } catch (err) {
       console.error("Sipariş oluşturma hatası:", err);
 
@@ -186,7 +155,7 @@ export default function CheckoutPage() {
             ? "Stok ayrıldı ve ödemeniz başarıyla onaylandı."
             : isCanceled
               ? orderStatus.message || "Siparişiniz tamamlanamadı."
-              : "Stok ve ödeme adımları işleniyor, sonuç birkaç saniye içinde burada görünecek."}
+              : "Stok ayrılıyor, ardından güvenli ödeme sayfasına yönlendirileceksiniz."}
         </p>
         <span className={styles.orderNo}>Sipariş No #{createdOrderId}</span>
         <div className={styles.resultActions}>
@@ -227,59 +196,10 @@ export default function CheckoutPage() {
 
             {errorMessage && <Alert className={styles.field}>{errorMessage}</Alert>}
 
-            <FormField
-              className={styles.field}
-              label="Kart üzerindeki isim"
-              type="text"
-              required
-              placeholder="Ad Soyad"
-              value={cardHolder}
-              onChange={(e) => setCardHolder(e.target.value)}
-              autoComplete="cc-name"
-            />
-
-            <FormField
-              className={styles.field}
-              inputClassName={styles.cardNumber}
-              label="Kart numarası"
-              type="text"
-              inputMode="numeric"
-              required
-              placeholder="0000 0000 0000 0000"
-              value={cardNumber}
-              onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-              autoComplete="cc-number"
-              hint={
-                <>
-                  Test: sonu <strong>0000</strong> (limit yetersiz) veya <strong>9999</strong> (internete kapalı) olan
-                  kart ödeme hatası senaryosunu çalıştırır.
-                </>
-              }
-            />
-
-            <div className={styles.row}>
-              <FormField
-                label="Son kullanma (AA/YY)"
-                type="text"
-                inputMode="numeric"
-                required
-                placeholder="AA/YY"
-                value={expiry}
-                onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                autoComplete="cc-exp"
-              />
-              <FormField
-                label="CVV"
-                type="password"
-                inputMode="numeric"
-                required
-                maxLength={3}
-                placeholder="•••"
-                value={cvv}
-                onChange={(e) => setCvv(e.target.value.replace(/\D/g, ""))}
-                autoComplete="cc-csc"
-              />
-            </div>
+            <p className={styles.field}>
+              Kart bilgilerinizi bir sonraki adımda güvenli ödeme sayfasında gireceksiniz. Kart bilgileriniz
+              sitemize gelmez ve saklanmaz.
+            </p>
           </section>
         </div>
 
@@ -320,10 +240,10 @@ export default function CheckoutPage() {
 
           <Button type="submit" size="lg" fullWidth disabled={isSubmitting || cart.length === 0 || hasStockIssue}>
             <ShieldCheck size={18} />
-            {isSubmitting ? "Sipariş işleniyor..." : "Ödemeyi tamamla"}
+            {isSubmitting ? "Sipariş işleniyor..." : "Ödemeye geç"}
           </Button>
           <p className={styles.secure}>
-            <ShieldCheck size={14} /> Demo ödeme: karttan yalnızca son 4 hane kullanılır
+            <ShieldCheck size={14} /> Ödeme, sağlayıcının güvenli sayfasında alınır
           </p>
         </aside>
       </form>

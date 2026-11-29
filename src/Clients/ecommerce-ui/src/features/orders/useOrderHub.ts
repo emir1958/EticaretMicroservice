@@ -9,6 +9,11 @@ export interface OrderStateMessage {
   message: string;
 }
 
+export interface PaymentPageMessage {
+  orderId: number;
+  paymentPageUrl: string;
+}
+
 // Bileşen bağlantı kurulurken unmount olursa (StrictMode, sayfa değişimi) start() bu hatalarla iptal edilir
 function isExpectedStopError(err: unknown) {
   return err instanceof Error && (err.name === "AbortError" || err.message.includes("negotiation"));
@@ -16,6 +21,7 @@ function isExpectedStopError(err: unknown) {
 
 export function useOrderHub() {
   const [orderStatus, setOrderStatus] = useState<OrderStateMessage | null>(null);
+  const [paymentPage, setPaymentPage] = useState<PaymentPageMessage | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -33,6 +39,10 @@ export function useOrderHub() {
 
     connection.on("ReceiveOrderState", (message: OrderStateMessage) => {
       if (isMounted) setOrderStatus(message);
+    });
+
+    connection.on("ReceivePaymentPage", (message: PaymentPageMessage) => {
+      if (isMounted) setPaymentPage(message);
     });
 
     connection.onreconnected(() => {
@@ -55,9 +65,10 @@ export function useOrderHub() {
     return () => {
       isMounted = false;
       connection.off("ReceiveOrderState");
+      connection.off("ReceivePaymentPage");
       connection.stop().catch(() => {});
     };
   }, []);
 
-  return { orderStatus };
+  return { orderStatus, paymentPage };
 }

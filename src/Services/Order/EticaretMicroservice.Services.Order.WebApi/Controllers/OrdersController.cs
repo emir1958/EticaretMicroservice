@@ -84,6 +84,7 @@ public class OrdersController : ControllerBase
         }
 
         command.BuyerId = userIdFromToken;
+        command.BuyerEmail = User.FindFirst(ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? string.Empty;
 
         var orderId = await _mediator.Send(command);
         return Ok(new { OrderId = orderId });

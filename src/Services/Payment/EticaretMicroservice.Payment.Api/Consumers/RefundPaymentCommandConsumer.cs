@@ -50,7 +50,7 @@ public class RefundPaymentCommandConsumer : IConsumer<RefundPaymentCommand>
             return;
         }
 
-        var (isSuccess, failReason) = _paymentService.RefundPayment(payment.OrderId, payment.PaymentToken, payment.TotalPrice);
+        var (isSuccess, failReason) = await _paymentService.RefundPaymentAsync(payment.OrderId, payment.PaymentToken, payment.TotalPrice);
 
         // İade sessizce düşmemeli: hata fırlatılır, mesaj retry ve ardından _error kuyruğuna gider
         if (!isSuccess)

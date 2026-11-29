@@ -10,13 +10,11 @@ namespace EticaretMicroservice.Services.Order.Application.Sagas.Activities;
 public class CompleteOrderActivity : IStateMachineActivity<OrderState, PaymentCompletedEvent>
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IOrderNotifier _notifier;
     private readonly ILogger<CompleteOrderActivity> _logger;
 
-    public CompleteOrderActivity(IOrderRepository orderRepository, IOrderNotifier notifier, ILogger<CompleteOrderActivity> logger)
+    public CompleteOrderActivity(IOrderRepository orderRepository, ILogger<CompleteOrderActivity> logger)
     {
         _orderRepository = orderRepository;
-        _notifier = notifier;
         _logger = logger;
     }
 
@@ -30,8 +28,14 @@ public class CompleteOrderActivity : IStateMachineActivity<OrderState, PaymentCo
 
         if (order.TrySetStatusToCompleted(paidAt))
         {
-            await _notifier.NotifyOrderStateAsync(context.Saga.BuyerId, order.Id, "Completed",
-                "Siparişiniz ve ödemeniz başarıyla onaylandı!", context.CancellationToken);
+            await context.Publish(new OrderStatusChangedEvent
+            {
+                CorrelationId = context.Saga.CorrelationId,
+                OrderId = order.Id,
+                BuyerId = context.Saga.BuyerId,
+                Status = "Completed",
+                Message = "Siparişiniz ve ödemeniz başarıyla onaylandı!"
+            }, context.CancellationToken);
         }
         else
         {

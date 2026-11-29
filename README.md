@@ -45,7 +45,7 @@ flowchart LR
 | **Basket** | Per-user basket (the guest basket is merged into it on login) | Redis |
 | **Order** | Orders (Clean Architecture + CQRS), the order saga, live status via SignalR | SQL Server |
 | **Stock** | Stock levels and reservations | SQL Server |
-| **Payment** | Charges and refunds (pluggable provider; iyzico integration planned) | SQL Server |
+| **Payment** | Charges and refunds through a pluggable provider (iyzico hosted checkout form or a local fake) | SQL Server |
 
 Services with a public API validate the JWT themselves, so the gateway is not the only line of defence.
 Only Identity holds the signing (private) key; every other service verifies tokens with the public key it fetches
@@ -142,7 +142,9 @@ npm run dev        # http://localhost:5173
 the last 60 days, once, on startup. Existing records are never modified. Sample customers use `@ornek.test` e-mails and cannot
 log in; sample orders do not go through the saga. The admin *System status* page shows sample and real record counts separately.
 
-Payments are simulated. Cards ending in `0000` (insufficient funds) or `9999` (bank offline) trigger the payment-failure path.
+**Payments:** with `PAYMENT_PROVIDER=Fake` (the default) checkout opens a local test page that always succeeds.
+With `PAYMENT_PROVIDER=Iyzico` and sandbox keys (`Iyzico__ApiKey`, `Iyzico__SecretKey`) checkout redirects to iyzico's hosted form;
+card `5528790000000008` succeeds and `4111111111111129` is declined.
 
 ## Tests
 
@@ -158,9 +160,8 @@ Integration tests start SQL Server in a container, so Docker must be running.
 ## Known limitations
 
 These are deliberate trade-offs, documented rather than hidden:
-- **SignalR notifications are sent before the saga transaction commits.** If the commit fails, the customer may see a status that is retried and confirmed later. The fix is to publish the notification through the outbox; it was deferred because the practical impact is low.
 - **SignalR runs without a backplane**, which is fine for a single Order instance; scaling out requires Redis.
-- **Payments use a simulated provider.** The integration with iyzico (hosted checkout form, so card data never touches the server) is the next milestone.
+- **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and refunds use iyzico's same-day cancel, which has not been tested against the sandbox yet.
 
 ## Documentation
 

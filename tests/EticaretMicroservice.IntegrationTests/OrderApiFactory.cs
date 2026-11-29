@@ -80,6 +80,10 @@ public class OrderApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll(typeof(ICatalogRepository));
             services.AddSingleton(CatalogRepoMock.Object);
 
+            services.RemoveAll(typeof(IOrderNotifier));
+            services.AddSingleton<RecordingOrderNotifier>();
+            services.AddSingleton<IOrderNotifier>(sp => sp.GetRequiredService<RecordingOrderNotifier>());
+
             // RabbitMQ yerine in-memory transport; Program.cs'teki saga ve outbox kayıtları korunur.
             // Production'daki retry politikasının karşılığı: saga instance'ından önce gelen event'ler
             // (OnMissingInstance → Fault) retry ile yeniden işlenir. Aynı instance'a eşzamanlı gelen event'ler

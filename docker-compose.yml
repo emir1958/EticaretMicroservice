@@ -283,6 +283,10 @@
       - OTEL_SERVICE_NAME=payment-service 
       - OTEL_LOGS_EXPORTER=otlp 
       - DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2UNENCRYPTEDSUPPORT=1 
+      # Ödeme sağlayıcısı: Fake (varsayılan, harici servis gerekmez) ya da Iyzico (sandbox anahtarları gerekir)
+      - Payment__Provider=${PAYMENT_PROVIDER:-Fake}
+      - Iyzico__ApiKey=${Iyzico__ApiKey:-}
+      - Iyzico__SecretKey=${Iyzico__SecretKey:-}
     depends_on:
       sqlserver:
         condition: service_healthy

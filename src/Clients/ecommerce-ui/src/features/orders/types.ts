@@ -52,7 +52,6 @@ export interface Order {
 
 export interface NewOrder {
   address: Address;
-  paymentToken: string;
   items: CartItem[];
 }
 

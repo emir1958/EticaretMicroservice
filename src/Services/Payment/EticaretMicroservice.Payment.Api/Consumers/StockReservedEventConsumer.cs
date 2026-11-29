@@ -27,7 +27,7 @@ public class StockReservedEventConsumer : IConsumer<StockReservedEvent>
     {
         var message = context.Message;
 
-        // Başarılı ya da başarısız, bu sipariş için ödeme daha önce denendiyse tekrar çekilmez
+        // Bu sipariş için ödeme formu daha önce açıldıysa (ya da sonuçlandıysa) yenisi açılmaz
         var existingPayment = await _dbContext.Payments
             .FirstOrDefaultAsync(x => x.OrderId == message.OrderId);
 
@@ -43,64 +43,63 @@ public class StockReservedEventConsumer : IConsumer<StockReservedEvent>
             "[CorrelationId: {CorrelationId}] Payment.API: StockReservedEvent alındı. OrderId: {OrderId}, Tutar: {Price} TL",
             message.CorrelationId, message.OrderId, message.TotalPrice);
 
-        var (isSuccess, failReason) = _paymentService.ProcessPayment(message.PaymentToken, message.TotalPrice);
+        // Form açmak para çekmez: transaction commit edilemeyip mesaj yeniden işlenirse yalnızca yeni bir form açılır
+        var session = await _paymentService.InitializeCheckoutAsync(new CheckoutRequest(
+            message.OrderId,
+            message.BuyerId,
+            message.BuyerEmail,
+            message.ShippingAddress,
+            message.TotalPrice,
+            message.OrderItems));
 
-        if (isSuccess)
+        var payment = new PaymentRecord
         {
-            _dbContext.Payments.Add(new PaymentRecord
-            {
-                CorrelationId = message.CorrelationId,
-                OrderId = message.OrderId,
-                BuyerId = message.BuyerId,
-                TotalPrice = message.TotalPrice,
-                PaymentToken = message.PaymentToken,
-                Status = PaymentStatus.Success,
-                FailureReason = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            CorrelationId = message.CorrelationId,
+            OrderId = message.OrderId,
+            BuyerId = message.BuyerId,
+            TotalPrice = message.TotalPrice,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        if (session.IsSuccess)
+        {
+            payment.PaymentToken = session.Token;
+            payment.Status = PaymentStatus.Pending;
 
             _logger.LogInformation(
-                "[CorrelationId: {CorrelationId}] Ödeme ONAYLANDI! OrderId: {OrderId}",
+                "[CorrelationId: {CorrelationId}] Ödeme formu hazır, kullanıcının ödemesi bekleniyor. OrderId: {OrderId}",
                 message.CorrelationId, message.OrderId);
 
-            await context.Publish(new PaymentCompletedEvent
+            await context.Publish(new PaymentCheckoutReadyEvent
             {
                 CorrelationId = message.CorrelationId,
                 OrderId = message.OrderId,
                 BuyerId = message.BuyerId,
-                OrderItems = message.OrderItems
+                PaymentPageUrl = session.PaymentPageUrl
             });
         }
         else
         {
-            // Başarısız deneme de kaydedilir: mesaj tekrar gelirse kart yeniden denenmez
-            _dbContext.Payments.Add(new PaymentRecord
-            {
-                CorrelationId = message.CorrelationId,
-                OrderId = message.OrderId,
-                BuyerId = message.BuyerId,
-                TotalPrice = message.TotalPrice,
-                PaymentToken = message.PaymentToken,
-                Status = PaymentStatus.Failed,
-                FailureReason = failReason,
-                CreatedAt = DateTime.UtcNow
-            });
+            payment.Status = PaymentStatus.Failed;
+            payment.FailureReason = session.FailReason;
 
             _logger.LogWarning(
-                "[CorrelationId: {CorrelationId}] Ödeme REDDEDİLDİ! OrderId: {OrderId}. Sebep: {Reason}",
-                message.CorrelationId, message.OrderId, failReason);
+                "[CorrelationId: {CorrelationId}] Ödeme formu açılamadı! OrderId: {OrderId}. Sebep: {Reason}",
+                message.CorrelationId, message.OrderId, session.FailReason);
 
             await context.Publish(new PaymentFailedEvent
             {
                 CorrelationId = message.CorrelationId,
                 OrderId = message.OrderId,
                 BuyerId = message.BuyerId,
-                Message = failReason ?? "Ödeme işlemi başarısız oldu.",
+                Message = session.FailReason,
                 OrderItems = message.OrderItems
             });
         }
 
+        _dbContext.Payments.Add(payment);
+
         // PaymentRecord ve outbox'taki event tek SaveChanges ile aynı transaction'da yazılır
         await _dbContext.SaveChangesAsync();
     }
-}
+}

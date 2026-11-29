@@ -44,7 +44,7 @@ flowchart LR
 | **Basket** | Kullanıcı sepeti (girişte misafir sepetiyle birleştirilir) | Redis |
 | **Order** | Siparişler (Clean Architecture + CQRS), sipariş saga'sı, SignalR ile canlı durum | SQL Server |
 | **Stock** | Stok seviyeleri ve rezervasyonlar | SQL Server |
-| **Payment** | Ödeme ve iade (sağlayıcı değiştirilebilir; iyzico entegrasyonu planlı) | SQL Server |
+| **Payment** | Değiştirilebilir sağlayıcıyla ödeme ve iade (iyzico'nun barındırdığı ödeme formu ya da yerel sahte sağlayıcı) | SQL Server |
 
 Dışarıya API açan servisler JWT'yi kendileri doğrular, yani güvenlik yalnızca gateway'e bağlı değildir.
 İmza (özel) anahtarı yalnızca Identity'dedir; diğer servisler token'ı Identity'nin JWKS uç noktasından aldıkları genel anahtarla
@@ -139,7 +139,9 @@ npm run dev        # http://localhost:5173
 | http://localhost:18888 | Aspire dashboard (trace, log) |
 | http://localhost:15672 | RabbitMQ yönetim paneli |
 
-Ödemeler simüle ediliyor. Sonu `0000` (yetersiz bakiye) veya `9999` (banka erişilemez) olan kartlar ödeme hatası senaryosunu çalıştırır.
+**Ödemeler:** `PAYMENT_PROVIDER=Fake` (varsayılan) ile ödeme adımında her zaman başarılı olan yerel bir test sayfası açılır.
+`PAYMENT_PROVIDER=Iyzico` ve sandbox anahtarlarıyla (`Iyzico__ApiKey`, `Iyzico__SecretKey`) iyzico'nun barındırdığı forma yönlendirilir;
+`5528790000000008` kartı başarılı olur, `4111111111111129` reddedilir.
 
 **Örnek veri:** `.env` içinde `SEED_SAMPLE_DATA=true` verilirse servisler açılışta bir kez örnek ürün, müşteri ve son 60 güne
 yayılmış sipariş ekler (mağaza ve raporlar boş görünmesin diye). Mevcut kayıtlara dokunulmaz. Örnek müşterilerin e-postaları
@@ -160,9 +162,8 @@ Entegrasyon testleri SQL Server'ı bir container'da başlattığı için Docker'
 ## Bilinen sınırlar
 
 Bunlar bilinçli olarak verilmiş ödünler; gizlenmek yerine belgelendi:
-- **SignalR bildirimi saga transaction'ı commit edilmeden gönderiliyor.** Commit başarısız olursa müşteri, daha sonra retry ile doğrulanacak bir durumu önceden görebilir. Çözüm bildirimi outbox üzerinden yayınlamak; pratik etkisi düşük olduğu için ertelendi.
 - **SignalR backplane olmadan çalışıyor.** Tek bir Order instance'ı için sorun değil; yatay ölçeklemede Redis backplane gerekir.
-- **Ödemeler simüle edilmiş bir sağlayıcıyla yapılıyor.** Sıradaki adım iyzico entegrasyonu: kart bilgisinin sunucuya hiç uğramaması için iyzico'nun barındırdığı ödeme formu kullanılacak.
+- **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; iade, iyzico'nun aynı gün iptal işlemiyle yapılıyor ve sandbox'ta henüz denenmedi.
 
 ## Dokümantasyon
 

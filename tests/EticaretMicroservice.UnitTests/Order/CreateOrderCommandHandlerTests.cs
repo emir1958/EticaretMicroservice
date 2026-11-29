@@ -61,10 +61,6 @@ public class CreateOrderCommandHandlerTests
                 ZipCode = "34710",
                 Line = "No:1 Daire:5"
             },
-            Payment = new PaymentDto
-            {
-                PaymentToken = "tok_test_abc123"
-            },
             OrderItems = new List<OrderItemDto>
             {
                 new()
@@ -123,7 +119,6 @@ public class CreateOrderCommandHandlerTests
                 e.CorrelationId == savedOrder!.CorrelationId &&
                 e.OrderId == expectedOrderId &&
                 e.BuyerId == "buyer-123" &&
-                e.PaymentToken == "tok_test_abc123" &&
                 e.OrderItems.Count == 1 &&
                 e.OrderItems.Any(i =>
                     i.ProductId == productId &&
@@ -156,7 +151,6 @@ public class CreateOrderCommandHandlerTests
                 ZipCode = "34710",
                 Line = "No:1"
             },
-            Payment = new PaymentDto { PaymentToken = "token" },
             OrderItems = new List<OrderItemDto>
             {
                 new() { ProductId = nonExistingProductId, Quantity = 1 }

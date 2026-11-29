@@ -165,7 +165,6 @@ public class StockIdempotencyTests
         CorrelationId = Guid.NewGuid(),
         OrderId = orderId,
         BuyerId = "it-buyer",
-        PaymentToken = "tok_it_success",
         OrderItems = items.Select(i => new OrderItemMessage
         {
             ProductId = i.ProductId,

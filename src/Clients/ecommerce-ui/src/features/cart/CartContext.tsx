@@ -14,8 +14,6 @@ interface CartContextValue {
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => Promise<void>;
-  // Sipariş iptal olunca sepeti sipariş anındaki haline döndürür
-  restoreCart: (items: CartItem[]) => void;
   totalAmount: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -160,8 +158,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const restoreCart = commitCart;
-
   const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
@@ -173,7 +169,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeFromCart,
         updateQuantity,
         clearCart,
-        restoreCart,
         totalAmount,
         isCartOpen,
         setIsCartOpen,

@@ -12,12 +12,11 @@ import type {
 } from "./types";
 
 // Aynı istek iki kez gelirse (çift tıklama, ağ tekrarı) backend'deki [Idempotent] filtresi ikinci siparişi engeller
-export async function createOrder({ address, paymentToken, items }: NewOrder, idempotencyKey: string) {
+export async function createOrder({ address, items }: NewOrder, idempotencyKey: string) {
   const { data } = await apiClient.post<{ orderId: number }>(
     "/api/orders",
     {
       address,
-      payment: { paymentToken },
       orderItems: items.map((item) => ({
         productId: item.id,
         productName: item.name,

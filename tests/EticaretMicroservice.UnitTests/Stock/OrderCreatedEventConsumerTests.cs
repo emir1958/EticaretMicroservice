@@ -48,7 +48,6 @@ public class OrderCreatedEventConsumerTests
             CorrelationId = Guid.NewGuid(),
             OrderId = 101,
             BuyerId = "user-123",
-            PaymentToken = "tok_visa_valid",
             OrderItems = new List<OrderItemMessage>
             {
                 new() { ProductId = "prod-abc", Quantity = 2, Price = 100m }
@@ -107,7 +106,6 @@ public class OrderCreatedEventConsumerTests
             CorrelationId = Guid.NewGuid(),
             OrderId = 102,
             BuyerId = "user-456",
-            PaymentToken = "tok_visa_valid",
             OrderItems = new List<OrderItemMessage>
             {
                 new() { ProductId = "out-of-stock-prod", Quantity = 10, Price = 50m }

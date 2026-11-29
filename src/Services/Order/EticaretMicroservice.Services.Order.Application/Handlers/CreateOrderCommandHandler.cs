@@ -67,23 +67,29 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
             var savedOrder = await _orderRepository.AddAsync(newOrder);
             await _orderRepository.SaveChangesAsync(cancellationToken);
 
-            var paymentToken = request.Payment != null && !string.IsNullOrWhiteSpace(request.Payment.PaymentToken)
-                ? request.Payment.PaymentToken
-                : Guid.NewGuid().ToString();
-
             var orderCreatedEvent = new OrderCreatedEvent
             {
                 CorrelationId = correlationId,
                 OrderId = savedOrder.Id,
                 BuyerId = savedOrder.BuyerId,
-                PaymentToken = paymentToken,
                 OrderItems = savedOrder.OrderItems.Select(x => new OrderItemMessage
                 {
                     ProductId = x.ProductId,
                     ProductName = x.ProductName,
                     Price = x.Price,
                     Quantity = x.Quantity
-                }).ToList()
+                }).ToList(),
+                BuyerEmail = request.BuyerEmail,
+                ShippingAddress = new AddressMessage
+                {
+                    ContactName = request.Address.ContactName,
+                    Phone = request.Address.Phone,
+                    City = request.Address.City,
+                    District = request.Address.District,
+                    Street = request.Address.Street,
+                    ZipCode = request.Address.ZipCode,
+                    Line = request.Address.Line
+                }
             };
 
             // Event Outbox'a eklenir ve ikinci SaveChanges çağrılır

@@ -59,7 +59,6 @@ public class OrderSagaTestDriver
         var command = new CreateOrderCommand
         {
             Address = new AddressDto { ContactName = "Test Alıcı", City = "İstanbul", District = "Kadıköy", Street = "Moda Cad.", ZipCode = "34710", Line = "No:1" },
-            Payment = new PaymentDto { PaymentToken = "tok_saga_test" },
             OrderItems = new List<OrderItemDto>
             {
                 new() { ProductId = $"{ProductPrefix}{Guid.NewGuid():N}", ProductName = "Saga Test Ürünü", Price = ProductPrice, Quantity = quantity }
@@ -112,8 +111,7 @@ public class OrderSagaTestDriver
             CorrelationId = order.CorrelationId,
             OrderId = order.OrderId,
             BuyerId = order.BuyerId,
-            TotalPrice = ProductPrice,
-            PaymentToken = "tok_saga_test"
+            TotalPrice = ProductPrice
         });
 
     public Task StockFailedAsync(CreatedOrder order) =>
@@ -203,8 +201,7 @@ public class OrderSagaTestDriver
         {
             CorrelationId = order.CorrelationId,
             OrderId = order.OrderId,
-            BuyerId = order.BuyerId,
-            PaymentToken = "tok_saga_test"
+            BuyerId = order.BuyerId
         });
 
     public async Task<OrderState?> GetSagaAsync(Guid correlationId)
@@ -236,6 +233,14 @@ public class OrderSagaTestDriver
     public Task WaitForSagaStateAsync(CreatedOrder order, string expectedState) =>
         WaitUntilAsync(async () => (await GetSagaAsync(order.CorrelationId))?.CurrentState == expectedState,
             $"OrderId {order.OrderId} saga durumu '{expectedState}' olmalı");
+
+    public async Task<OrderNotification> WaitForNotificationAsync(CreatedOrder order)
+    {
+        var notifier = _factory.Services.GetRequiredService<RecordingOrderNotifier>();
+        await WaitUntilAsync(() => Task.FromResult(notifier.StateNotifications.Any(n => n.OrderId == order.OrderId)),
+            $"OrderId {order.OrderId} için bildirim gönderilmeli");
+        return notifier.StateNotifications.Single(n => n.OrderId == order.OrderId);
+    }
 
     public int ReceivedDownstreamCount<T>(Func<T, bool> filter) where T : class =>
         Harness.Consumed.Select<T>().Count(m => filter(m.Context.Message));

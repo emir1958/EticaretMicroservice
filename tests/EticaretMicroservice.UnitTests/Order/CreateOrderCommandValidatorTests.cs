@@ -28,7 +28,6 @@ public class CreateOrderCommandValidatorTests
         {
             BuyerId = "buyer-123",
             Address = address,
-            Payment = new PaymentDto { PaymentToken = "tok_test" },
             OrderItems = new List<OrderItemDto> { new() { ProductId = "p1", ProductName = "Mouse", Price = 100m, Quantity = 1 } }
         };
     }

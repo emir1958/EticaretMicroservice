@@ -31,7 +31,8 @@ public sealed class PaymentDatabaseFixture : IAsyncLifetime
     public PaymentDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<PaymentDbContext>().UseSqlServer(ConnectionString).Options);
 
-    public async Task<PaymentRecord> SeedPaymentAsync(PaymentStatus status, decimal totalPrice = 100m)
+    public async Task<PaymentRecord> SeedPaymentAsync(PaymentStatus status, decimal totalPrice = 100m,
+        string paymentToken = "tok_it_success", DateTime? createdAt = null)
     {
         var payment = new PaymentRecord
         {
@@ -39,8 +40,9 @@ public sealed class PaymentDatabaseFixture : IAsyncLifetime
             OrderId = Random.Shared.Next(1_000_000, int.MaxValue),
             BuyerId = "it-buyer",
             TotalPrice = totalPrice,
-            PaymentToken = "tok_it_success",
-            Status = status
+            PaymentToken = paymentToken,
+            Status = status,
+            CreatedAt = createdAt ?? DateTime.UtcNow
         };
 
         await using var context = CreateDbContext();
