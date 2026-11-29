@@ -1,5 +1,6 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.Text.Json.Serialization;
 
 namespace EticaretMicroservice.Catalog.Api.Models
 {
@@ -25,5 +26,12 @@ namespace EticaretMicroservice.Catalog.Api.Models
         public decimal? CompareAtPrice { get; set; }
 
         public bool IsSample { get; set; }
+
+        // Kayıtta ProductSearchFields hesaplar; yalnızca arama ve sıralama için tutulur
+        [JsonIgnore]
+        public string SearchText { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public int DiscountPercent { get; set; }
     }
 }

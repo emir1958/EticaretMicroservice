@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   UNCATEGORIZED,
   discountPercent,
-  filterProducts,
   listCategories,
   normalizeText,
   sortProducts,
   stockStateOf,
-  type ProductFilters,
+  toProductSearchParams,
 } from "./catalogView";
 import type { ProductWithStock } from "./types";
 
@@ -22,8 +21,6 @@ const product = (overrides: Partial<ProductWithStock> & { id: string }): Product
   availableStock: 10,
   ...overrides,
 });
-
-const NO_FILTERS: ProductFilters = { query: "", category: "", priceRange: "", inStockOnly: false, onSaleOnly: false };
 
 describe("normalizeText", () => {
   it("Türkçe karakterleri ASCII karşılığına indirger", () => {
@@ -83,35 +80,35 @@ describe("listCategories", () => {
   });
 });
 
-describe("filterProducts", () => {
-  const products = [
-    product({ id: "lamba", name: "Işıklı Lamba", category: "Ev", price: 500 }),
-    product({ id: "klavye", name: "Mekanik Klavye", description: "RGB ışık", price: 2500, availableStock: 0 }),
-    product({ id: "mouse", name: "Kablosuz Mouse", category: "", price: 1000, compareAtPrice: 1500 }),
-  ];
-  const ids = (list: ProductWithStock[]) => list.map((p) => p.id);
+describe("toProductSearchParams", () => {
+  it("fiyat sınırlarını, indirim filtresini ve sayfayı aktarır", () => {
+    const params = new URLSearchParams("q=Işık&category=Diğer&price=0-1000&sale=1&sort=price-asc&page=8");
 
-  it("Türkçe karaktersiz arama Türkçe karakterli ürünü bulur (isik → Işıklı, açıklamada ışık)", () => {
-    expect(ids(filterProducts(products, { ...NO_FILTERS, query: "isik" }))).toEqual(["lamba", "klavye"]);
+    expect(toProductSearchParams(params, 12)).toEqual({
+      q: "Işık",
+      category: "Diğer",
+      minPrice: 0,
+      maxPrice: 1000,
+      onSale: true,
+      sort: "price-asc",
+      page: 8,
+      pageSize: 12,
+    });
   });
 
-  it("birden çok arama terimi birlikte sağlanmalıdır", () => {
-    expect(ids(filterProducts(products, { ...NO_FILTERS, query: "isik lamba" }))).toEqual(["lamba"]);
+  it("üst sınırı açık fiyat aralığında maxPrice göndermez", () => {
+    const params = toProductSearchParams(new URLSearchParams("price=5000-"), 12);
+
+    expect(params.minPrice).toBe(5000);
+    expect(params.maxPrice).toBeUndefined();
   });
 
-  it("kategorisiz ürün 'Diğer' filtresiyle bulunur", () => {
-    expect(ids(filterProducts(products, { ...NO_FILTERS, category: UNCATEGORIZED }))).toEqual(["mouse"]);
+  it.each(["featured", "gecersiz"])("%s sıralamasını göndermez", (sort) => {
+    expect(toProductSearchParams(new URLSearchParams({ sort }), 12).sort).toBeUndefined();
   });
 
-  it("yalnızca stokta olanlar ve yalnızca indirimdekiler filtreleri çalışır", () => {
-    expect(ids(filterProducts(products, { ...NO_FILTERS, inStockOnly: true }))).toEqual(["lamba", "mouse"]);
-    expect(ids(filterProducts(products, { ...NO_FILTERS, onSaleOnly: true }))).toEqual(["mouse"]);
-  });
-
-  it("fiyat aralığında alt sınır dahil, üst sınır hariçtir", () => {
-    // "1000-2500": 1000 dahil, 2500 hariç
-    expect(ids(filterProducts(products, { ...NO_FILTERS, priceRange: "1000-2500" }))).toEqual(["mouse"]);
-    expect(ids(filterProducts(products, { ...NO_FILTERS, priceRange: "2500-5000" }))).toEqual(["klavye"]);
+  it.each(["", "abc", "0", "-3", "2.5", "Infinity"])("geçersiz sayfayı (%s) 1 yapar", (page) => {
+    expect(toProductSearchParams(new URLSearchParams({ page }), 12).page).toBe(1);
   });
 });
 

@@ -31,6 +31,22 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
             return Ok(products);
         }
 
+        // Mağaza listesi: sayfalı ve filtreli. GetAll tam liste isteyen admin ekranları için kalır
+        [HttpGet("search")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Search([FromQuery] ProductQuery query, CancellationToken cancellationToken)
+        {
+            return Ok(await _productService.SearchAsync(query, cancellationToken));
+        }
+
+        // Kategori adetleri, kategori dışındaki filtrelere göre sayılır
+        [HttpGet("categories")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetCategories([FromQuery] ProductFilter filter, CancellationToken cancellationToken)
+        {
+            return Ok(await _productService.GetCategoriesAsync(filter, cancellationToken));
+        }
+
         [HttpGet("{id}")]
         [AllowAnonymous]
         public async Task<IActionResult> GetById(string id)

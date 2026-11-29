@@ -95,3 +95,6 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 });
 
 app.Run();
+
+// WebApplicationFactory<Program> entegrasyon testlerinin erişebilmesi için
+public partial class Program { }

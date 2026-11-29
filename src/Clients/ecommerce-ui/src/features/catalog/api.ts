@@ -1,7 +1,15 @@
 import apiClient from "../../lib/apiClient";
 import { getStockLevels } from "../stock/api";
-import { listCategories } from "./catalogView";
-import type { NewProductInput, Product, ProductInput, ProductWithStock } from "./types";
+import type {
+  Category,
+  CategoryFilters,
+  NewProductInput,
+  PagedProducts,
+  Product,
+  ProductInput,
+  ProductSearchParams,
+  ProductWithStock,
+} from "./types";
 
 // Ürün listesini aynı anda birden çok yer ister (header'daki kategoriler + sayfanın kendisi).
 // Kısa ömürlü bu önbellek aynı isteğin iki kez gitmesini önler; ürün değişince temizlenir.
@@ -27,8 +35,11 @@ export async function getProduct(id: string) {
   return data;
 }
 
-export async function getCategories() {
-  return listCategories(await getProducts());
+export async function getCategories(filter?: CategoryFilters) {
+  const { data } = await apiClient.get<Category[]>("/api/products/categories", {
+    params: filter && { ...filter, q: filter.q?.trim() || undefined },
+  });
+  return data;
 }
 
 // Stock servisi yanıt vermezse ürün listesi yine gösterilir (stoklar 0 görünür)
@@ -44,6 +55,19 @@ async function getStockMap() {
 export async function getProductsWithStock(): Promise<ProductWithStock[]> {
   const [products, stockMap] = await Promise.all([getProducts(), getStockMap()]);
   return products.map((p) => ({ ...p, availableStock: stockMap.get(p.id) ?? 0 }));
+}
+
+export async function searchProductsWithStock(params: ProductSearchParams): Promise<PagedProducts<ProductWithStock>> {
+  const [{ data }, stockMap] = await Promise.all([
+    apiClient.get<PagedProducts<Product>>("/api/products/search", {
+      params: { ...params, q: params.q?.trim() || undefined, category: params.category?.trim() || undefined },
+    }),
+    getStockMap(),
+  ]);
+  return {
+    ...data,
+    items: data.items.map((p) => ({ ...p, availableStock: stockMap.get(p.id) ?? 0 })),
+  };
 }
 
 export async function createProduct(product: NewProductInput) {

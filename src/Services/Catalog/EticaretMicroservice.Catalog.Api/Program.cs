@@ -64,6 +64,7 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
     new MongoClient(sp.GetRequiredService<IDatabaseSettings>().ConnectionString));
 
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddHostedService<CatalogIndexInitializer>();
 
 if (builder.Configuration.GetValue<bool>("Seed:SampleData"))
 {
@@ -93,3 +94,6 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 });
 
 app.Run();
+
+// WebApplicationFactory<Program> entegrasyon testlerinin erişebilmesi için
+public partial class Program { }

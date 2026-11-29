@@ -1,4 +1,4 @@
-import type { Category, Product, ProductWithStock } from "./types";
+import type { Category, Product, ProductSearchParams, ProductWithStock } from "./types";
 
 // Katalog verisinden ekranın ihtiyaç duyduğu görünümleri türeten saf fonksiyonlar (HTTP yok, state yok).
 
@@ -46,10 +46,10 @@ const TURKISH_FOLD: Record<string, string> = { ı: "i", ğ: "g", ü: "u", ş: "s
 export const normalizeText = (text: string) =>
   text.toLocaleLowerCase("tr").replace(/[ığüşöç]/g, (char) => TURKISH_FOLD[char]);
 
-export type SortKey = "featured" | "price-asc" | "price-desc" | "name" | "discount";
+export type SortKey = "featured" | NonNullable<ProductSearchParams["sort"]>;
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "featured", label: "Önerilen" },
+  { value: "featured", label: "En yeniler" },
   { value: "price-asc", label: "Fiyat: düşükten yükseğe" },
   { value: "price-desc", label: "Fiyat: yüksekten düşüğe" },
   { value: "discount", label: "İndirim oranı" },
@@ -67,25 +67,24 @@ export interface ProductFilters {
   query: string;
   category: string;
   priceRange: string;
-  inStockOnly: boolean;
   onSaleOnly: boolean;
 }
 
-export function filterProducts(products: ProductWithStock[], filters: ProductFilters) {
-  const terms = normalizeText(filters.query).split(/\s+/).filter(Boolean);
-  const range = PRICE_RANGES.find((r) => r.value === filters.priceRange);
+export function toProductSearchParams(params: URLSearchParams, pageSize: number): ProductSearchParams {
+  const range = PRICE_RANGES.find((r) => r.value === params.get("price"));
+  const sort = SORT_OPTIONS.find((o) => o.value === params.get("sort"))?.value;
+  const page = Number(params.get("page"));
 
-  return products.filter((product) => {
-    if (filters.category && categoryOf(product) !== filters.category) return false;
-    if (filters.inStockOnly && product.availableStock <= 0) return false;
-    if (filters.onSaleOnly && discountPercent(product) === null) return false;
-    if (range && (product.price < range.min || product.price >= range.max)) return false;
-    if (terms.length > 0) {
-      const haystack = normalizeText(`${product.name} ${product.category} ${product.description}`);
-      if (!terms.every((term) => haystack.includes(term))) return false;
-    }
-    return true;
-  });
+  return {
+    q: params.get("q")?.trim() || undefined,
+    category: params.get("category")?.trim() || undefined,
+    minPrice: range?.min,
+    maxPrice: range?.max === Infinity ? undefined : range?.max,
+    onSale: params.get("sale") === "1" ? true : undefined,
+    sort: sort === "featured" ? undefined : sort,
+    page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
+    pageSize,
+  };
 }
 
 // Önerilen sıra: stoktakiler önce, aralarında indirimli olanlar öne

@@ -7,15 +7,12 @@ import Button from "../../../shared/components/Button";
 import Dialog from "../../../shared/components/Dialog";
 import EmptyState from "../../../shared/components/EmptyState";
 import Pagination from "../../../shared/components/Pagination";
-import { getProductsWithStock } from "../api";
+import { getCategories, searchProductsWithStock } from "../api";
 import {
-  filterProducts,
-  listCategories,
   PRICE_RANGES,
   SORT_OPTIONS,
-  sortProducts,
+  toProductSearchParams,
   type ProductFilters,
-  type SortKey,
 } from "../catalogView";
 import ProductGrid from "../components/ProductGrid";
 import type { Category } from "../types";
@@ -28,17 +25,23 @@ const PAGE_SIZE = 12;
 // Bu yüzden ayrıca state'e kopyalanmaz; her render'da adresten okunur.
 export default function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: products = [], error, isLoading, reload } = useAsync(getProductsWithStock, []);
+  const searchKey = searchParams.toString();
+  const params = toProductSearchParams(searchParams, PAGE_SIZE);
+  const { q, minPrice, maxPrice, onSale, page } = params;
+  const { data, error, isLoading, reload } = useAsync(
+    () => Promise.all([searchProductsWithStock(params), getCategories({ q, minPrice, maxPrice, onSale })]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- İstek parametreleri URL'den türetilir.
+    [searchKey],
+  );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const filters: ProductFilters = {
     query: searchParams.get("q") ?? "",
     category: searchParams.get("category") ?? "",
     priceRange: searchParams.get("price") ?? "",
-    inStockOnly: searchParams.get("stock") === "1",
     onSaleOnly: searchParams.get("sale") === "1",
   };
-  const sort: SortKey = SORT_OPTIONS.find((o) => o.value === searchParams.get("sort"))?.value ?? "featured";
+  const sort = params.sort ?? "featured";
 
   // Filtre değişince ilk sayfaya dönülür
   const setParam = (key: string, value: string | null) => {
@@ -55,20 +58,16 @@ export default function ProductListPage() {
     setSearchParams(next);
   };
 
-  const visible = sortProducts(filterProducts(products, filters), sort);
-  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
-  const page = Math.min(Math.max(1, Number(searchParams.get("page")) || 1), pageCount);
-  const pageItems = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  // Kategori sayıları diğer filtrelere göre hesaplanır (seçili kategorinin kendisi hariç)
-  const categories = listCategories(filterProducts(products, { ...filters, category: "" }));
+  const [results, categories = []] = data ?? [];
+  const pageItems = results?.items ?? [];
+  const totalCount = results?.totalCount ?? 0;
+  const pageCount = Math.ceil(totalCount / PAGE_SIZE);
 
   const priceLabel = PRICE_RANGES.find((r) => r.value === filters.priceRange)?.label;
   const chips: { key: string; label: string }[] = [];
   if (filters.query) chips.push({ key: "q", label: `"${filters.query}"` });
   if (filters.category) chips.push({ key: "category", label: filters.category });
   if (priceLabel) chips.push({ key: "price", label: priceLabel });
-  if (filters.inStockOnly) chips.push({ key: "stock", label: "Stoktakiler" });
   if (filters.onSaleOnly) chips.push({ key: "sale", label: "İndirimdekiler" });
 
   const title = filters.category || (filters.query ? `"${filters.query}" için sonuçlar` : "Tüm ürünler");
@@ -77,7 +76,7 @@ export default function ProductListPage() {
     : [{ label: "Ana sayfa", to: "/" }, { label: "Ürünler" }];
 
   const filterPanel = (
-    <FilterPanel filters={filters} categories={categories} totalCount={products.length} onChange={setParam} />
+    <FilterPanel filters={filters} categories={categories} onChange={setParam} />
   );
 
   return (
@@ -86,7 +85,7 @@ export default function ProductListPage() {
 
       <header className={styles.header}>
         <h1 className={styles.title}>{title}</h1>
-        {!isLoading && !error && <p className={styles.count}>{visible.length} ürün</p>}
+        {!isLoading && !error && <p className={styles.count}>{totalCount} ürün</p>}
       </header>
 
       <div className={styles.layout}>
@@ -139,7 +138,7 @@ export default function ProductListPage() {
               text="Katalog servisine şu anda ulaşılamıyor. Birkaç saniye sonra tekrar deneyin."
               action={<Button onClick={reload}>Tekrar dene</Button>}
             />
-          ) : !isLoading && visible.length === 0 ? (
+          ) : !isLoading && pageItems.length === 0 ? (
             <EmptyState
               icon={SearchX}
               title="Aradığın kriterlerde ürün bulamadık"
@@ -172,7 +171,7 @@ export default function ProductListPage() {
         size="sm"
         footer={
           <Button fullWidth onClick={() => setIsFilterOpen(false)}>
-            {visible.length} ürünü göster
+            {totalCount} ürünü göster
           </Button>
         }
       >
@@ -185,13 +184,12 @@ export default function ProductListPage() {
 interface FilterPanelProps {
   filters: ProductFilters;
   categories: Category[];
-  totalCount: number;
   onChange: (key: string, value: string | null) => void;
 }
 
 // Hem masaüstündeki kenar panelinde hem mobildeki çekmecede kullanılır. Seçenekler radyo düğmesi değil
 // aria-pressed'li butondur: aynı sayfada iki kopyası bulunduğunda radyo grupları birbirine karışırdı.
-function FilterPanel({ filters, categories, totalCount, onChange }: FilterPanelProps) {
+function FilterPanel({ filters, categories, onChange }: FilterPanelProps) {
   return (
     <div className={styles.panel}>
       <section>
@@ -256,22 +254,12 @@ function FilterPanel({ filters, categories, totalCount, onChange }: FilterPanelP
         <label className={styles.check}>
           <input
             type="checkbox"
-            checked={filters.inStockOnly}
-            onChange={(e) => onChange("stock", e.target.checked ? "1" : null)}
-          />
-          Yalnızca stoktakiler
-        </label>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
             checked={filters.onSaleOnly}
             onChange={(e) => onChange("sale", e.target.checked ? "1" : null)}
           />
           İndirimdekiler
         </label>
       </section>
-
-      <p className={styles.panelNote}>Katalogda toplam {totalCount} ürün var.</p>
     </div>
   );
 }

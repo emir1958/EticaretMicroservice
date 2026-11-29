@@ -97,6 +97,7 @@ stateDiagram-v2
 - The Order service follows **Clean Architecture** (Domain / Application / Infrastructure / WebApi) with **CQRS via MediatR** and **FluentValidation**.
 - A rich domain model: state changes go through aggregate methods, which also append the history entry, so status and history cannot diverge.
 - Validation mirrors the database constraints, so invalid input returns `400` instead of failing at SQL with `500`.
+- The storefront catalog is **paged, filtered and sorted in MongoDB** (`GET /api/products/search`), not in the browser. Search folds Turkish characters into a stored `SearchText` field and matches it with an escaped regex, so `isik` finds `Işık` and user input cannot inject a pattern.
 
 **Frontend (React 19 + TypeScript, strict)**
 - Feature-based structure with documented dependency rules ([ARCHITECTURE.md](src/Clients/ecommerce-ui/ARCHITECTURE.md)).
@@ -104,7 +105,7 @@ stateDiagram-v2
 
 **Testing and delivery**
 - Unit tests plus integration tests against **real SQL Server via Testcontainers**: saga transitions, timeouts, concurrency, refunds.
-- **GitHub Actions** CI runs the backend and frontend jobs; `master` is protected and requires green checks.
+- **GitHub Actions** CI runs the backend and frontend jobs and builds every service image; on `master` the images are pushed to GHCR (`ghcr.io/emir1958/eticaret-*`, tagged `latest` and `sha-<commit>`). `master` is protected and requires green checks.
 - **Observability**: OpenTelemetry traces and logs, viewable in the Aspire dashboard.
 
 ## Tech stack
@@ -157,14 +158,17 @@ dotnet test tests/EticaretMicroservice.UnitTests
 dotnet test tests/EticaretMicroservice.IntegrationTests          # Order: saga, timeouts, concurrency
 dotnet test tests/EticaretMicroservice.Stock.IntegrationTests
 dotnet test tests/EticaretMicroservice.Payment.IntegrationTests
+dotnet test tests/EticaretMicroservice.Catalog.IntegrationTests  # Mongo: search, filters, sorting, paging
+dotnet test tests/EticaretMicroservice.Basket.IntegrationTests   # Redis
 ```
 
-Integration tests start SQL Server in a container, so Docker must be running.
+Integration tests start SQL Server, MongoDB or Redis in a container (Testcontainers), so Docker must be running.
 
 ## Known limitations
 
 These are deliberate trade-offs, documented rather than hidden:
 - **SignalR runs without a backplane**, which is fine for a single Order instance; scaling out requires Redis.
+- **Catalog search scans the collection.** The substring regex cannot use an index; fine for a demo catalog, a large one needs Atlas Search or Elasticsearch. Stock lives in the Stock service, so the storefront cannot filter or rank by availability on the server.
 - **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and refunds (same-day cancel, falling back to an amount-based refund) have not been tested against the sandbox yet.
 
 ## Documentation

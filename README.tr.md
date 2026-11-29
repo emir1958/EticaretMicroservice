@@ -98,6 +98,7 @@ stateDiagram-v2
 - Order servisi **Clean Architecture** (Domain / Application / Infrastructure / WebApi), **MediatR ile CQRS** ve **FluentValidation** kullanıyor.
 - Zengin domain modeli: durum değişiklikleri aggregate metotlarından geçiyor ve bu metotlar geçmiş kaydını da ekliyor. Durum ile geçmiş birbirinden ayrışamıyor.
 - Validation veritabanı kısıtlarını birebir yansıtıyor; geçersiz girdi SQL'de `500` ile patlamak yerine `400` dönüyor.
+- Mağaza kataloğu tarayıcıda değil, **MongoDB'de sayfalanıyor, filtreleniyor ve sıralanıyor** (`GET /api/products/search`). Arama, Türkçe harfleri sadeleştirilmiş bir `SearchText` alanında escape edilmiş regex ile yapılıyor: `isik` yazınca `Işık` bulunuyor, kullanıcı girdisi regex olarak yorumlanamıyor.
 
 **Frontend (React 19 + TypeScript, strict)**
 - Feature tabanlı yapı ve belgelenmiş bağımlılık kuralları ([ARCHITECTURE.md](src/Clients/ecommerce-ui/ARCHITECTURE.md)).
@@ -105,7 +106,7 @@ stateDiagram-v2
 
 **Test ve teslimat**
 - Birim testleri ve **Testcontainers ile gerçek SQL Server** üzerinde çalışan entegrasyon testleri: saga geçişleri, zaman aşımları, eşzamanlılık, iadeler.
-- **GitHub Actions** CI backend ve frontend job'larını çalıştırıyor; `master` korumalı ve yeşil kontrol olmadan değişiklik kabul etmiyor.
+- **GitHub Actions** CI backend ve frontend job'larını çalıştırıyor ve her servisin imajını derliyor; `master`'da imajlar GHCR'a gönderiliyor (`ghcr.io/emir1958/eticaret-*`, `latest` ve `sha-<commit>` etiketleriyle). `master` korumalı ve yeşil kontrol olmadan değişiklik kabul etmiyor.
 - **Gözlemlenebilirlik:** OpenTelemetry trace ve log'ları Aspire dashboard'da izlenebiliyor.
 
 ## Teknolojiler
@@ -159,14 +160,17 @@ dotnet test tests/EticaretMicroservice.UnitTests
 dotnet test tests/EticaretMicroservice.IntegrationTests          # Order: saga, zaman aşımları, eşzamanlılık
 dotnet test tests/EticaretMicroservice.Stock.IntegrationTests
 dotnet test tests/EticaretMicroservice.Payment.IntegrationTests
+dotnet test tests/EticaretMicroservice.Catalog.IntegrationTests  # Mongo: arama, filtre, sıralama, sayfalama
+dotnet test tests/EticaretMicroservice.Basket.IntegrationTests   # Redis
 ```
 
-Entegrasyon testleri SQL Server'ı bir container'da başlattığı için Docker'ın çalışıyor olması gerekir.
+Entegrasyon testleri SQL Server, MongoDB veya Redis'i bir container'da (Testcontainers) başlattığı için Docker'ın çalışıyor olması gerekir.
 
 ## Bilinen sınırlar
 
 Bunlar bilinçli olarak verilmiş ödünler; gizlenmek yerine belgelendi:
 - **SignalR backplane olmadan çalışıyor.** Tek bir Order instance'ı için sorun değil; yatay ölçeklemede Redis backplane gerekir.
+- **Katalog araması koleksiyonu tarıyor.** Alt dize regex'i index kullanamıyor; demo katalog için yeterli, büyük katalogda Atlas Search veya Elasticsearch gerekir. Stok Stock servisinde olduğundan mağaza, stok durumuna göre sunucuda filtreleme/sıralama yapamıyor.
 - **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; iade (aynı gün iptal, olmazsa tutar bazlı iade) sandbox'ta henüz denenmedi.
 
 ## Dokümantasyon

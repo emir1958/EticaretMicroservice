@@ -34,3 +34,24 @@ export interface Category {
   count: number;
   imageUrl: string;
 }
+
+export interface PagedProducts<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface CategoryFilters {
+  q?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  onSale?: boolean;
+}
+
+export interface ProductSearchParams extends CategoryFilters {
+  category?: string;
+  sort?: "price-asc" | "price-desc" | "name" | "discount";
+  page: number;
+  pageSize: number;
+}

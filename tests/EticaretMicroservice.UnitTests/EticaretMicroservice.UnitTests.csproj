@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Services\Order\EticaretMicroservice.Services.Order.Domain\EticaretMicroservice.Services.Order.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Identity\EticaretMicroservice.Identity.Api\EticaretMicroservice.Identity.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Stock\EticaretMicroservice.Stock.Api\EticaretMicroservice.Stock.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\EticaretMicroservice.Catalog.Api\EticaretMicroservice.Catalog.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
