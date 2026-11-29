@@ -1,29 +1,51 @@
+import { useEffect, useState } from "react";
 import { useAsync } from "../../../shared/hooks/useAsync";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Package } from "lucide-react";
 import { getErrorMessage, getErrorStatus } from "../../../lib/apiClient";
-import { getMyOrder } from "../api";
+import { cancelOrder, getMyOrder } from "../api";
 import { useOrderHub } from "../useOrderHub";
 import OrderStatusBadge from "../components/OrderStatusBadge";
 import OrderTimeline from "../components/OrderTimeline";
 import Alert from "../../../shared/components/Alert";
 import EmptyState from "../../../shared/components/EmptyState";
-import { ButtonLink } from "../../../shared/components/Button";
+import Button, { ButtonLink } from "../../../shared/components/Button";
+import Dialog from "../../../shared/components/Dialog";
 import { formatDate, formatPrice } from "../../../shared/utils/format";
 import { PAYMENT_STATUS_LABEL } from "../orderStatus";
 import styles from "./MyOrderDetailPage.module.css";
 
 export default function MyOrderDetailPage() {
   const { id } = useParams();
-  // Hızla başka siparişe geçilirse eski cevabın yeni sayfanın üzerine yazmamasını useAsync sağlar
-  const { data: order, error, isLoading } = useAsync(() => getMyOrder(Number(id)), [id]);
+  return <MyOrderDetail key={id} id={Number(id)} />;
+}
+
+function MyOrderDetail({ id }: { id: number }) {
+  const { data: order, error, isLoading, reload } = useAsync(() => getMyOrder(id), [id]);
   const { orderStatus: liveStatus } = useOrderHub();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isCanceling, setIsCanceling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
-  // Sayfa açıkken sipariş tamamlanır veya iptal edilirse SignalR bildirimi API'den gelen durumun yerine geçer
-  const isLiveForThisOrder = liveStatus && liveStatus.orderId === Number(id);
-  const status = isLiveForThisOrder ? liveStatus.status : order?.orderStatus;
+  useEffect(() => {
+    if (liveStatus?.orderId === id) reload();
+  }, [id, liveStatus, reload]);
 
-  if (isLoading) return <p className={styles.state}>Yükleniyor...</p>;
+  async function confirmCancel() {
+    setConfirmOpen(false);
+    setIsCanceling(true);
+    setCancelError("");
+    try {
+      await cancelOrder(id);
+    } catch (err) {
+      setCancelError(getErrorMessage(err, "Sipariş iptal edilemedi."));
+    } finally {
+      reload();
+      setIsCanceling(false);
+    }
+  }
+
+  if (isLoading && !order) return <p className={styles.state}>Yükleniyor...</p>;
 
   if (!order) {
     return (
@@ -47,13 +69,13 @@ export default function MyOrderDetailPage() {
           <h1 className={styles.title}>Sipariş #{order.id}</h1>
           <p className={styles.date}>{formatDate(order.createdDate)}</p>
         </div>
-        <OrderStatusBadge status={status} />
+        <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
       </div>
 
       <section className={`${styles.panel} ${styles.progress}`}>
         <h2 className={styles.panelTitle}>Sipariş geçmişi</h2>
         <OrderTimeline entries={order.history} />
-        {isLiveForThisOrder && liveStatus.message && <div className={styles.message}>{liveStatus.message}</div>}
+        {liveStatus?.orderId === id && liveStatus.message && <div className={styles.message}>{liveStatus.message}</div>}
       </section>
 
       <div className={styles.layout}>
@@ -73,6 +95,21 @@ export default function MyOrderDetailPage() {
         </section>
 
         <div className={styles.side}>
+          {cancelError && <Alert>{cancelError}</Alert>}
+          {error != null && <Alert>{getErrorMessage(error, "Sipariş güncellenemedi.")}</Alert>}
+          {order.canBeCanceledByCustomer && (
+            <Button
+              variant="danger"
+              onClick={() => setConfirmOpen(true)}
+              loading={isCanceling}
+              disabled={isLoading}
+            >
+              Siparişi iptal et
+            </Button>
+          )}
+          {order.orderStatus === "IptalEdildi" && order.paymentStatus === "Alindi" && (
+            <Alert tone="info">İadeniz işleniyor</Alert>
+          )}
           {order.paymentStatus === "IadeEdildi" && (
             <Alert tone="success">
               Ödemeniz ({formatPrice(order.totalPrice)}) {formatDate(order.refundedAt)} tarihinde iade edildi.
@@ -113,6 +150,24 @@ export default function MyOrderDetailPage() {
           )}
         </div>
       </div>
+
+      <Dialog
+        open={confirmOpen && order.canBeCanceledByCustomer}
+        onClose={() => setConfirmOpen(false)}
+        title="Sipariş iptal edilsin mi?"
+        placement="center"
+        size="sm"
+        footer={
+          <div className={styles.dialogActions}>
+            <Button variant="ghost" onClick={() => setConfirmOpen(false)}>Vazgeç</Button>
+            <Button variant="danger" onClick={confirmCancel} disabled={isLoading || isCanceling}>
+              Evet, siparişi iptal et
+            </Button>
+          </div>
+        }
+      >
+        <p>Bu siparişi iptal etmek istediğinizi onaylayın.</p>
+      </Dialog>
     </>
   );
 }

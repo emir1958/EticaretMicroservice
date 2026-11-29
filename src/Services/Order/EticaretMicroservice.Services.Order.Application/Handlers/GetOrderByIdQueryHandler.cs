@@ -29,6 +29,8 @@ public class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, Order
             OrderStatus = order.OrderStatus.ToString(),
             PaymentStatus = order.PaymentStatus.ToString(),
             RefundedAt = order.RefundedAt,
+            FulfillmentStatus = order.FulfillmentStatus.ToString(),
+            CanBeCanceledByCustomer = order.CanBeCanceledByCustomer,
             Address = new AddressDto
             {
                 ContactName = order.Address.ContactName,

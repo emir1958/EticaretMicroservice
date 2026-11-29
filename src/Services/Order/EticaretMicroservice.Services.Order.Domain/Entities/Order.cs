@@ -19,6 +19,11 @@ namespace EticaretMicroservice.Services.Order.Domain.Entities
         public OrderStatus OrderStatus { get; private set; } = OrderStatus.Beklemede;
         public PaymentStatus PaymentStatus { get; private set; } = PaymentStatus.Alinmadi;
         public DateTime? RefundedAt { get; private set; }
+        public FulfillmentStatus FulfillmentStatus { get; private set; } = FulfillmentStatus.Baslamadi;
+
+        // Müşteri, sipariş kargoya verilene kadar iptal edebilir
+        public bool CanBeCanceledByCustomer =>
+            OrderStatus != OrderStatus.IptalEdildi && FulfillmentStatus < FulfillmentStatus.Kargoda;
 
         // Durum değiştiren her metot kendi kaydını ekler: durum ile geçmiş ayrışamaz
         private readonly List<OrderHistoryEntry> _history = new();
@@ -67,6 +72,45 @@ namespace EticaretMicroservice.Services.Order.Domain.Entities
 
             OrderStatus = OrderStatus.IptalEdildi;
             AddHistory(OrderHistoryType.IptalEdildi, canceledAt, note);
+            return true;
+        }
+
+        // Saga telafisinden farklı olarak ödenmiş (Tamamlandı) siparişi de iptal eder
+        public bool TryCancelByCustomer(DateTime canceledAt)
+        {
+            if (!CanBeCanceledByCustomer)
+            {
+                return false;
+            }
+
+            OrderStatus = OrderStatus.IptalEdildi;
+            AddHistory(OrderHistoryType.IptalEdildi, canceledAt, "Müşteri tarafından iptal edildi.");
+            return true;
+        }
+
+        // Yalnızca tamamlanmış (ödemesi alınmış) sipariş ilerler; adım atlanamaz ve geri dönülemez
+        public bool TryAdvanceFulfillment(FulfillmentStatus target, DateTime occurredAt)
+        {
+            if (OrderStatus != OrderStatus.Tamamlandı || target != FulfillmentStatus + 1)
+            {
+                return false;
+            }
+
+            OrderHistoryType? historyType = target switch
+            {
+                FulfillmentStatus.Hazirlaniyor => OrderHistoryType.Hazirlaniyor,
+                FulfillmentStatus.Kargoda => OrderHistoryType.KargoyaVerildi,
+                FulfillmentStatus.TeslimEdildi => OrderHistoryType.TeslimEdildi,
+                _ => null
+            };
+
+            if (historyType is null)
+            {
+                return false;
+            }
+
+            FulfillmentStatus = target;
+            AddHistory(historyType.Value, occurredAt);
             return true;
         }
 

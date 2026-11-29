@@ -67,6 +67,17 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
 
+    // Teslimat durumunu bir adım ilerletir. Body: { "status": "Hazirlaniyor" | "Kargoda" | "TeslimEdildi" }
+    [HttpPost("{id:int}/fulfillment")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> AdvanceFulfillment(int id, [FromBody] AdvanceFulfillmentRequest request, CancellationToken cancellationToken)
+    {
+        if (!await _mediator.Send(new AdvanceFulfillmentCommand(id, request.Status), cancellationToken))
+            return NotFound(new { message = "Sipariş bulunamadı." });
+
+        return NoContent();
+    }
+
     [HttpPost]
     [Idempotent]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command)
@@ -122,6 +133,25 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
 
+    // Kargoya verilmemiş siparişi iptal eder; ödeme alındıysa iade arka planda yapılır
+    [HttpPost("user/{id:int}/cancel")]
+    public async Task<IActionResult> CancelOrder(int id, CancellationToken cancellationToken)
+    {
+        var userIdFromToken = GetUserIdFromToken();
+
+        if (string.IsNullOrEmpty(userIdFromToken))
+        {
+            return Unauthorized(new { message = "Geçersiz token veya kullanıcı kimliği bulunamadı." });
+        }
+
+        if (!await _mediator.Send(new CancelOrderCommand(id, userIdFromToken), cancellationToken))
+            return NotFound(new { message = "Sipariş bulunamadı." });
+
+        return NoContent();
+    }
+
     private string? GetUserIdFromToken() =>
         User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
 }
+
+public record AdvanceFulfillmentRequest(string Status);

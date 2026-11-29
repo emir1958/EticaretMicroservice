@@ -110,7 +110,8 @@ public class IyzicoPaymentService : IPaymentService
             : new CheckoutResult(CheckoutStatus.Unknown, form.ErrorMessage ?? "Ödeme sonucu alınamadı.");
     }
 
-    // Cancel ödemenin tamamını geri alır; iyzico'da yalnızca gün sonu mutabakatından önce geçerlidir
+    // Önce Cancel: ödemenin tamamını geri alır ama yalnızca gün sonu mutabakatından önce geçerlidir.
+    // Başarısız olursa tutar bazlı Refund denenir; sağlayıcı ödenenden fazlasını iade etmediği için para iki kez dönmez.
     public async Task<(bool IsSuccess, string FailReason)> RefundPaymentAsync(int orderId, string paymentToken, decimal amount)
     {
         var form = await CheckoutForm.Retrieve(new RetrieveCheckoutFormRequest
@@ -132,7 +133,23 @@ public class IyzicoPaymentService : IPaymentService
             Ip = SandboxBuyerIp
         }, _client);
 
-        return IsSuccess(cancel.Status) ? (true, string.Empty) : (false, cancel.ErrorMessage ?? "İade başarısız.");
+        if (IsSuccess(cancel.Status))
+        {
+            return (true, string.Empty);
+        }
+
+        var refund = await Refund.CreateAmountBasedRefundRequest(new CreateAmountBasedRefundRequest
+        {
+            Locale = Locale.TR.ToString(),
+            ConversationId = orderId.ToString(),
+            PaymentId = form.PaymentId,
+            Price = FormatPrice(amount),
+            Ip = SandboxBuyerIp
+        }, _client);
+
+        return IsSuccess(refund.Status)
+            ? (true, string.Empty)
+            : (false, $"İptal: {cancel.ErrorMessage}; iade: {refund.ErrorMessage}");
     }
 
     private static bool IsSuccess(string status) =>

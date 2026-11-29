@@ -1,6 +1,6 @@
 namespace EticaretMicroservice.Shared.Commands;
 
-// Order saga'sı tarafından, ödeme süresi dolan siparişin rezerve stoğunu iade etmek için gönderilir (compensation).
+// Order saga'sı tarafından, iptal edilen siparişin (ödeme süresi dolması ya da müşteri iptali) stoğunu iade etmek için gönderilir (compensation).
 public record ReleaseStockCommand
 {
     public Guid CorrelationId { get; init; }

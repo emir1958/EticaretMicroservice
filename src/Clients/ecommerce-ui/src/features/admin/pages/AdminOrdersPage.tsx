@@ -169,7 +169,7 @@ export default function AdminOrdersPage() {
                         <PaymentStatusBadge status={order.paymentStatus} />
                       </td>
                       <td>
-                        <OrderStatusBadge status={order.orderStatus} />
+                        <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
                       </td>
                       <td className={`${ui.alignRight} ${ui.num} ${ui.strong}`}>{formatPrice(order.totalPrice)}</td>
                       <td className={ui.alignRight}>

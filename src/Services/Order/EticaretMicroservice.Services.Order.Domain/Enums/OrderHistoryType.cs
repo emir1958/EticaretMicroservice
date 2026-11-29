@@ -9,5 +9,8 @@ public enum OrderHistoryType
     OdemeBasarisiz = 5,
     Tamamlandi = 6,
     IptalEdildi = 7,
-    IadeEdildi = 8
+    IadeEdildi = 8,
+    Hazirlaniyor = 9,
+    KargoyaVerildi = 10,
+    TeslimEdildi = 11
 }

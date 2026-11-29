@@ -135,8 +135,8 @@ export default function CheckoutPage() {
   // Sipariş verildi: SignalR'dan gelen canlı duruma göre sonuç ekranı
   if (createdOrderId) {
     const isLive = orderStatus && orderStatus.orderId === createdOrderId;
-    const isCompleted = isLive && orderStatus.status === "Completed";
-    const isCanceled = isLive && !isCompleted;
+    const isCanceled = isLive && orderStatus.status === "Canceled";
+    const isCompleted = isLive && !isCanceled;
 
     return (
       <div className={styles.result}>

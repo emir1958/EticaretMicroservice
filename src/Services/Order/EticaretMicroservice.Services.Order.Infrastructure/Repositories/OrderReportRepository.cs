@@ -68,13 +68,15 @@ public class OrderReportRepository : IOrderReportRepository
                 ItemCount = o.OrderItems.Sum(i => i.Quantity),
                 TotalPrice = o.OrderItems.Sum(i => i.Price * i.Quantity),
                 o.OrderStatus,
-                o.PaymentStatus
+                o.PaymentStatus,
+                o.FulfillmentStatus
             })
             .ToListAsync(cancellationToken);
 
         var items = rows
             .Select(r => new OrderListItemDto(
-                r.Id, r.BuyerId, r.ContactName, r.CreatedDate, r.ItemCount, r.PaymentStatus.ToString(), r.OrderStatus.ToString(), r.TotalPrice))
+                r.Id, r.BuyerId, r.ContactName, r.CreatedDate, r.ItemCount, r.PaymentStatus.ToString(), r.OrderStatus.ToString(),
+                r.FulfillmentStatus.ToString(), r.TotalPrice))
             .ToList();
 
         return new PagedOrdersDto(items, totalCount, criteria.Page, criteria.PageSize, statusCounts);

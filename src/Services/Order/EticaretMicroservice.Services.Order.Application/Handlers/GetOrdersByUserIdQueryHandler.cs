@@ -27,6 +27,8 @@ namespace EticaretMicroservice.Services.Order.Application.Handlers
                 OrderStatus = o.OrderStatus.ToString(),
                 PaymentStatus = o.PaymentStatus.ToString(),
                 RefundedAt = o.RefundedAt,
+                FulfillmentStatus = o.FulfillmentStatus.ToString(),
+                CanBeCanceledByCustomer = o.CanBeCanceledByCustomer,
                 TotalPrice = o.GetTotalPrice,
                 Address = new AddressDto
                 {

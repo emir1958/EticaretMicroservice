@@ -7,7 +7,8 @@ namespace EticaretMicroservice.Services.Order.Application.Interfaces;
 public record OrderSearchCriteria(string? Search, OrderStatus? Status, string? BuyerId, int Page, int PageSize);
 
 public record OrderListItemDto(
-    int Id, string BuyerId, string ContactName, DateTime CreatedDate, int ItemCount, string PaymentStatus, string OrderStatus, decimal TotalPrice);
+    int Id, string BuyerId, string ContactName, DateTime CreatedDate, int ItemCount, string PaymentStatus, string OrderStatus,
+    string FulfillmentStatus, decimal TotalPrice);
 
 // StatusCounts: arama/müşteri filtresi uygulanmış, durum filtresi uygulanmamış sayılar (sekmelerdeki rozetler için)
 public record PagedOrdersDto(

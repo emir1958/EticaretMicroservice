@@ -245,7 +245,7 @@ export default function AdminDashboardPage() {
                       <td>{userMap.get(order.buyerId)?.username ?? order.contactName ?? "—"}</td>
                       <td className={`${ui.muted} ${ui.nowrap}`}>{formatDate(order.createdDate)}</td>
                       <td>
-                        <OrderStatusBadge status={order.orderStatus} />
+                        <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
                       </td>
                       <td className={`${ui.alignRight} ${ui.num} ${ui.strong}`}>{formatPrice(order.totalPrice)}</td>
                     </tr>

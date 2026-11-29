@@ -92,7 +92,7 @@ export default function AccountPage() {
                     <span className={styles.orderNo}>Sipariş #{order.id}</span>
                     <span className={styles.orderDate}>{formatDate(order.createdDate)}</span>
                   </span>
-                  <OrderStatusBadge status={order.orderStatus} />
+                  <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
                   <span className={styles.orderTotal}>{formatPrice(order.totalPrice)}</span>
                   <ChevronRight size={18} className={styles.chevron} aria-hidden="true" />
                 </Link>

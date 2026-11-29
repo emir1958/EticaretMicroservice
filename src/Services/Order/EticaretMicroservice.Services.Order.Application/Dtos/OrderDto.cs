@@ -7,6 +7,8 @@
         public string OrderStatus { get; set; }
         public string PaymentStatus { get; set; }
         public DateTime? RefundedAt { get; set; }
+        public string FulfillmentStatus { get; set; }
+        public bool CanBeCanceledByCustomer { get; set; }
         public DateTime CreatedDate { get; set; }
         public AddressDto Address { get; set; }
         public List<OrderItemDto> OrderItems { get; set; }

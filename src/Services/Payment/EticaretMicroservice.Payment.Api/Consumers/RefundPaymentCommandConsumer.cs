@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EticaretMicroservice.Payment.Api.Consumers;
 
-// Order saga'sı, iptal edilmiş (örn. ödeme süresi dolmuş) bir sipariş için ödeme tamamlandığında gönderir.
+// Order saga'sı, iptal edilen siparişin ödemesini geri vermek için gönderir (geç gelen ödeme ya da müşteri iptali).
 // İdempotent: yalnızca Success durumundaki ödeme iade edilir; Refunded/Failed ya da kayıt yoksa hiçbir şey yapılmaz.
 public class RefundPaymentCommandConsumer : IConsumer<RefundPaymentCommand>
 {

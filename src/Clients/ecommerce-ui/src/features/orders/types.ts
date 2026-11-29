@@ -2,6 +2,8 @@ import type { CartItem } from "../cart/types";
 
 export type OrderStatus = "Beklemede" | "Tamamlandı" | "IptalEdildi";
 
+export type FulfillmentStatus = "Baslamadi" | "Hazirlaniyor" | "Kargoda" | "TeslimEdildi";
+
 export type PaymentStatus = "Alinmadi" | "Alindi" | "Basarisiz" | "IadeEdildi";
 
 export type OrderHistoryType =
@@ -12,7 +14,10 @@ export type OrderHistoryType =
   | "OdemeBasarisiz"
   | "Tamamlandi"
   | "IptalEdildi"
-  | "IadeEdildi";
+  | "IadeEdildi"
+  | "Hazirlaniyor"
+  | "KargoyaVerildi"
+  | "TeslimEdildi";
 
 export interface OrderHistoryEntry {
   type: OrderHistoryType;
@@ -41,6 +46,8 @@ export interface Order {
   id: number;
   buyerId: string;
   orderStatus: OrderStatus;
+  fulfillmentStatus: FulfillmentStatus;
+  canBeCanceledByCustomer: boolean;
   paymentStatus: PaymentStatus;
   refundedAt: string | null;
   createdDate: string;
@@ -64,6 +71,7 @@ export interface OrderListItem {
   itemCount: number;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  fulfillmentStatus: FulfillmentStatus;
   totalPrice: number;
 }
 

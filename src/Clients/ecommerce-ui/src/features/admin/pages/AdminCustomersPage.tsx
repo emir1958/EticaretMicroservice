@@ -228,7 +228,7 @@ export default function AdminCustomersPage() {
                         <span className={ui.cellTitle}>#{order.id}</span>
                         <span className={ui.cellSub}>{formatDate(order.createdDate)}</span>
                       </span>
-                      <OrderStatusBadge status={order.orderStatus} />
+                      <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
                       <span className={`${ui.num} ${ui.strong}`}>{formatPrice(order.totalPrice)}</span>
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>

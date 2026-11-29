@@ -19,6 +19,7 @@ public class OrderStateMachine : MassTransitStateMachine<OrderState>
     public Event<PaymentCompletedEvent> PaymentCompleted { get; private set; } = null!;
     public Event<PaymentFailedEvent> PaymentFailed { get; private set; } = null!;
     public Event<PaymentRefundedEvent> PaymentRefunded { get; private set; } = null!;
+    public Event<CustomerCancellationRequested> CancellationRequested { get; private set; } = null!;
 
     public Schedule<OrderState, PaymentTimeoutExpired> PaymentTimeout { get; private set; } = null!;
 
@@ -36,6 +37,17 @@ public class OrderStateMachine : MassTransitStateMachine<OrderState>
         Event(() => PaymentCompleted, x => { x.CorrelateById(ctx => ctx.Message.CorrelationId); x.OnMissingInstance(m => m.Fault()); });
         Event(() => PaymentFailed, x => { x.CorrelateById(ctx => ctx.Message.CorrelationId); x.OnMissingInstance(m => m.Fault()); });
         Event(() => PaymentRefunded, x => { x.CorrelateById(ctx => ctx.Message.CorrelationId); x.OnMissingInstance(m => m.Fault()); });
+        // Bekleyen bir HTTP isteği var: saga'sı olmayan (örnek/eski) ya da henüz oluşmamış siparişte ret cevabı döner
+        Event(() => CancellationRequested, x =>
+        {
+            x.CorrelateById(ctx => ctx.Message.CorrelationId);
+            x.OnMissingInstance(m => m.ExecuteAsync(ctx => ctx.RespondAsync(new OrderCancellationRejected
+            {
+                CorrelationId = ctx.Message.CorrelationId,
+                OrderId = ctx.Message.OrderId,
+                Reason = "Bu sipariş şu anda iptal edilemiyor."
+            })));
+        });
 
        
         Schedule(() => PaymentTimeout, x => x.PaymentTimeoutTokenId, s =>
@@ -104,6 +116,13 @@ public class OrderStateMachine : MassTransitStateMachine<OrderState>
                 }))
                 .TransitionTo(Canceled));
 
+        // Kargoya verilip verilmediğine Order karar verir; activity reddederse geçiş yapılmaz
+        During(AwaitingStock, AwaitingPayment, Completed,
+            When(CancellationRequested)
+                .Activity(x => x.OfType<CustomerCancelOrderActivity>())
+                .Unschedule(PaymentTimeout)
+                .TransitionTo(Canceled));
+
         During(Completed,
             // Ödeme stoktan önce işlendiyse stok sonucu buraya gelir: durum değişmez, yalnızca geçmişe yazılır
             When(StockReserved)
@@ -115,6 +134,13 @@ public class OrderStateMachine : MassTransitStateMachine<OrderState>
             Ignore(PaymentTimeout.Received));
 
         During(Canceled,
+            When(CancellationRequested)
+                .RespondAsync(ctx => ctx.Init<OrderCancellationRejected>(new
+                {
+                    ctx.Saga.CorrelationId,
+                    ctx.Saga.OrderId,
+                    Reason = "Sipariş zaten iptal edilmiş."
+                })),
             When(PaymentCompleted)
                 .Activity(x => x.OfType<RecordPaymentActivity>())
                 .PublishAsync(ctx => ctx.Init<RefundPaymentCommand>(new

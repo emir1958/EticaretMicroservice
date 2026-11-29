@@ -3,6 +3,7 @@ import type {
   CustomerOrderStats,
   CustomerSummary,
   DailySales,
+  FulfillmentStatus,
   NewOrder,
   Order,
   OrderSearchParams,
@@ -39,6 +40,13 @@ export async function getMyOrder(id: number) {
   return data;
 }
 
+export async function cancelOrder(id: number) {
+  await apiClient.post<void>(`/api/orders/user/${id}/cancel`);
+}
+
+export async function advanceFulfillment(id: number, status: Exclude<FulfillmentStatus, "Baslamadi">) {
+  await apiClient.post<void>(`/api/orders/${id}/fulfillment`, { status });
+}
 
 export async function getOrder(id: number) {
   const { data } = await apiClient.get<Order>(`/api/orders/${id}`);

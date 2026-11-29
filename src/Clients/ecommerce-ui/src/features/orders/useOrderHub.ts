@@ -5,7 +5,7 @@ import { getValidAccessToken } from "../../lib/session";
 
 export interface OrderStateMessage {
   orderId: number;
-  status: "Completed" | "Canceled";
+  status: "Completed" | "Canceled" | "Preparing" | "Shipped" | "Delivered";
   message: string;
 }
 

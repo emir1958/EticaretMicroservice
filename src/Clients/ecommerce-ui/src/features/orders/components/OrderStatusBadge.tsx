@@ -1,11 +1,12 @@
 import Badge, { type BadgeTone } from "../../../shared/components/Badge";
 import { getOrderStatusView, PAYMENT_STATUS_LABEL, type StatusTone } from "../orderStatus";
-import type { PaymentStatus } from "../types";
+import type { FulfillmentStatus, PaymentStatus } from "../types";
 
 const STATUS_TONE: Record<StatusTone, BadgeTone> = {
   pending: "warning",
   completed: "success",
   canceled: "danger",
+  fulfillment: "info",
   unknown: "neutral",
 };
 
@@ -16,8 +17,14 @@ const PAYMENT_TONE: Record<PaymentStatus, BadgeTone> = {
   IadeEdildi: "info",
 };
 
-export default function OrderStatusBadge({ status }: { status: string | undefined }) {
-  const view = getOrderStatusView(status);
+export default function OrderStatusBadge({
+  status,
+  fulfillmentStatus,
+}: {
+  status: string | undefined;
+  fulfillmentStatus: FulfillmentStatus;
+}) {
+  const view = getOrderStatusView(status, fulfillmentStatus);
   return (
     <Badge tone={STATUS_TONE[view.tone]} dot>
       {view.label}

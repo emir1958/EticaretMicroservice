@@ -62,6 +62,9 @@ stateDiagram-v2
     AwaitingPayment --> Canceled: PaymentFailed
     AwaitingStock --> Canceled: ödeme zaman aşımı
     AwaitingPayment --> Canceled: ödeme zaman aşımı
+    AwaitingStock --> Canceled: müşteri iptali
+    AwaitingPayment --> Canceled: müşteri iptali
+    Completed --> Canceled: müşteri iptali → iade
     Canceled --> Canceled: geç gelen PaymentCompleted → iade
 ```
 
@@ -70,6 +73,7 @@ stateDiagram-v2
 3. Saga (MassTransit state machine) siparişi tamamlar ya da iptal eder ve müşteriyi SignalR ile bilgilendirir.
 4. Ödeme zaman aşımı RabbitMQ'nun delayed exchange'i ile zamanlanır. Sipariş iptal edildikten **sonra** ödeme gelirse saga iade başlatır; iade siparişe kaydedilir ve müşteriye gösterilir.
 5. Her adım siparişin geçmişine yazılır ve sipariş sayfasında zaman çizelgesi olarak gösterilir.
+6. Admin ödenmiş siparişi **Hazırlanıyor → Kargoda → Teslim edildi** adımlarıyla ilerletir. Müşteri kargoya verilene kadar iptal edebilir: saga stoğu bırakır ve ödemeyi iade eder. İptal ile kargoya verme aynı anda gelirse siparişin row version'ı karar verir.
 
 ## Öne çıkan mühendislik kararları
 
@@ -163,7 +167,7 @@ Entegrasyon testleri SQL Server'ı bir container'da başlattığı için Docker'
 
 Bunlar bilinçli olarak verilmiş ödünler; gizlenmek yerine belgelendi:
 - **SignalR backplane olmadan çalışıyor.** Tek bir Order instance'ı için sorun değil; yatay ölçeklemede Redis backplane gerekir.
-- **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; iade, iyzico'nun aynı gün iptal işlemiyle yapılıyor ve sandbox'ta henüz denenmedi.
+- **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; iade (aynı gün iptal, olmazsa tutar bazlı iade) sandbox'ta henüz denenmedi.
 
 ## Dokümantasyon
 

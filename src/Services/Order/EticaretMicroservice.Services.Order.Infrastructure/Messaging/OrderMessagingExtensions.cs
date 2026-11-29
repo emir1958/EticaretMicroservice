@@ -18,6 +18,7 @@ public static class OrderMessagingExtensions
         x.AddScoped<CancelOrderActivity>();
         x.AddScoped<RecordPaymentActivity>();
         x.AddScoped<RecordStockReservedActivity>();
+        x.AddScoped<CustomerCancelOrderActivity>();
 
         x.AddConsumer<PaymentCheckoutReadyEventConsumer>();
         x.AddConsumer<OrderStatusChangedEventConsumer>();

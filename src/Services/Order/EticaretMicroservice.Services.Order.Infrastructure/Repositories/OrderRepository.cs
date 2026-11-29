@@ -35,6 +35,19 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Repositories
             return await _context.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return false;
+            }
+        }
+
         public async Task<Domain.Entities.Order?> GetByIdAsync(int id)
         {
             return await _context.Orders

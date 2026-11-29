@@ -63,6 +63,9 @@ stateDiagram-v2
     AwaitingPayment --> Canceled: PaymentFailed
     AwaitingStock --> Canceled: payment timeout
     AwaitingPayment --> Canceled: payment timeout
+    AwaitingStock --> Canceled: customer cancellation
+    AwaitingPayment --> Canceled: customer cancellation
+    Completed --> Canceled: customer cancellation → refund
     Canceled --> Canceled: late PaymentCompleted → refund
 ```
 
@@ -71,6 +74,7 @@ stateDiagram-v2
 3. The saga (MassTransit state machine) completes or cancels the order and notifies the customer over SignalR.
 4. A payment timeout is scheduled with RabbitMQ's delayed exchange. If a payment arrives **after** the order was canceled, the saga issues a refund. The refund is recorded on the order and shown to the customer.
 5. Every step is written to the order's history and displayed as a timeline on the order page.
+6. An admin moves a paid order through **Preparing → Shipped → Delivered**. The customer can cancel until it is shipped: the saga releases the stock and refunds the payment. A cancellation racing with shipment is resolved by the order's row version.
 
 ## Engineering highlights
 
@@ -161,7 +165,7 @@ Integration tests start SQL Server in a container, so Docker must be running.
 
 These are deliberate trade-offs, documented rather than hidden:
 - **SignalR runs without a backplane**, which is fine for a single Order instance; scaling out requires Redis.
-- **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and refunds use iyzico's same-day cancel, which has not been tested against the sandbox yet.
+- **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and refunds (same-day cancel, falling back to an amount-based refund) have not been tested against the sandbox yet.
 
 ## Documentation
 

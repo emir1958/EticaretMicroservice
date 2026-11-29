@@ -47,7 +47,7 @@ export default function MyOrdersPage() {
                     {formatDate(order.createdDate)} · {itemCount} ürün
                   </div>
                 </div>
-                <OrderStatusBadge status={order.orderStatus} />
+                <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
                 <span className={styles.total}>{formatPrice(order.totalPrice)}</span>
                 <ChevronRight size={18} className={styles.chevron} />
               </Link>

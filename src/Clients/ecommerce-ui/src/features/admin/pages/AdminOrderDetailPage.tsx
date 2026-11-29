@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CreditCard, History, MapPin, Package, User } from "lucide-react";
 import { getErrorMessage, getErrorStatus } from "../../../lib/apiClient";
@@ -10,13 +11,23 @@ import Picture from "../../../shared/components/Picture";
 import Skeleton from "../../../shared/components/Skeleton";
 import { formatDate, formatPrice } from "../../../shared/utils/format";
 import { getProducts } from "../../catalog/api";
-import { getOrder } from "../../orders/api";
+import { advanceFulfillment, getOrder } from "../../orders/api";
 import OrderStatusBadge, { PaymentStatusBadge } from "../../orders/components/OrderStatusBadge";
 import OrderTimeline from "../../orders/components/OrderTimeline";
+import type { FulfillmentStatus } from "../../orders/types";
 import { getUsers } from "../api";
 import { itemCountOf } from "../analytics";
 import ui from "../admin.module.css";
 import styles from "./AdminOrderDetailPage.module.css";
+
+const NEXT_FULFILLMENT_STEP = {
+  Baslamadi: { status: "Hazirlaniyor", label: "Hazırlanmaya başla" },
+  Hazirlaniyor: { status: "Kargoda", label: "Kargoya verildi olarak işaretle" },
+  Kargoda: { status: "TeslimEdildi", label: "Teslim edildi olarak işaretle" },
+} satisfies Record<
+  Exclude<FulfillmentStatus, "TeslimEdildi">,
+  { status: Exclude<FulfillmentStatus, "Baslamadi">; label: string }
+>;
 
 // Sipariş tek başına yeterli; müşteri ve ürün görseli başka servislerden gelen ek bilgidir
 async function loadOrderDetail(id: number) {
@@ -34,9 +45,28 @@ async function loadOrderDetail(id: number) {
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams();
-  const { data, error, isLoading, reload } = useAsync(() => loadOrderDetail(Number(id)), [id]);
+  return <AdminOrderDetail key={id} id={Number(id)} />;
+}
 
-  if (isLoading) {
+function AdminOrderDetail({ id }: { id: number }) {
+  const { data, error, isLoading, reload } = useAsync(() => loadOrderDetail(id), [id]);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+  const [fulfillmentError, setFulfillmentError] = useState("");
+
+  async function advance(status: Exclude<FulfillmentStatus, "Baslamadi">) {
+    setIsAdvancing(true);
+    setFulfillmentError("");
+    try {
+      await advanceFulfillment(id, status);
+    } catch (err) {
+      setFulfillmentError(getErrorMessage(err, "Teslimat durumu güncellenemedi."));
+    } finally {
+      reload();
+      setIsAdvancing(false);
+    }
+  }
+
+  if (isLoading && !data) {
     return (
       <div aria-busy="true" aria-label="Sipariş yükleniyor">
         <Skeleton className={styles.skeletonTitle} />
@@ -66,6 +96,10 @@ export default function AdminOrderDetailPage() {
 
   const { order, customer, imageById } = data;
   const items = order.orderItems ?? [];
+  const fulfillmentStatus = order.fulfillmentStatus ?? "Baslamadi";
+  const nextStep = order.orderStatus === "Tamamlandı" && fulfillmentStatus !== "TeslimEdildi"
+    ? NEXT_FULFILLMENT_STEP[fulfillmentStatus]
+    : undefined;
 
   return (
     <>
@@ -80,10 +114,12 @@ export default function AdminOrderDetailPage() {
         </div>
         <div className={styles.badges}>
           <PaymentStatusBadge status={order.paymentStatus} />
-          <OrderStatusBadge status={order.orderStatus} />
+          <OrderStatusBadge status={order.orderStatus} fulfillmentStatus={order.fulfillmentStatus} />
         </div>
       </div>
 
+      {fulfillmentError && <Alert className={ui.alert}>{fulfillmentError}</Alert>}
+      {error != null && <Alert className={ui.alert}>{getErrorMessage(error, "Sipariş güncellenemedi.")}</Alert>}
       {order.orderStatus === "Beklemede" && (
         <Alert tone="info" className={ui.alert}>
           Sipariş stok ve ödeme adımlarını bekliyor. Sonuç geldiğinde durum kendiliğinden güncellenir; ödeme süresi dolarsa
@@ -136,6 +172,15 @@ export default function AdminOrderDetailPage() {
         </div>
 
         <div className={styles.side}>
+          {nextStep && (
+            <Button
+              onClick={() => advance(nextStep.status)}
+              loading={isAdvancing}
+              disabled={isLoading}
+            >
+              {nextStep.label}
+            </Button>
+          )}
           <section className={ui.panel}>
             <h2 className={`${ui.panelTitle} ${styles.sectionTitle}`}>
               <User size={18} aria-hidden="true" /> Müşteri
@@ -163,6 +208,9 @@ export default function AdminOrderDetailPage() {
               <CreditCard size={18} aria-hidden="true" /> Ödeme
             </h2>
             <PaymentStatusBadge status={order.paymentStatus} />
+            {order.orderStatus === "IptalEdildi" && order.paymentStatus === "Alindi" && (
+              <p className={`${ui.muted} ${styles.spaced}`}>İade bekliyor</p>
+            )}
             {order.paymentStatus === "IadeEdildi" && (
               <p className={`${ui.muted} ${styles.spaced}`}>İade tarihi: {formatDate(order.refundedAt)}</p>
             )}

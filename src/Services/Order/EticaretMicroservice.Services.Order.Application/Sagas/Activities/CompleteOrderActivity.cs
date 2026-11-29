@@ -39,7 +39,7 @@ public class CompleteOrderActivity : IStateMachineActivity<OrderState, PaymentCo
         }
         else
         {
-            // Order'ı yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
+            // OrderStatus'u yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
             _logger.LogWarning("[CorrelationId: {CorrelationId}] OrderId {OrderId} tamamlanamadı, mevcut durum: {Status}",
                 context.Saga.CorrelationId, order.Id, order.OrderStatus);
         }

@@ -64,7 +64,7 @@ public class CancelOrderActivity :
     {
         if (!order.TrySetStatusToCanceled(canceledAt, note))
         {
-            // Order'ı yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
+            // OrderStatus'u yalnızca saga değiştirir; buraya düşmek saga ile Order'ın ayrıştığını gösterir
             _logger.LogWarning("[CorrelationId: {CorrelationId}] OrderId {OrderId} zaten '{Status}' durumunda.",
                 context.Saga.CorrelationId, order.Id, order.OrderStatus);
             return;
