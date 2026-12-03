@@ -105,7 +105,7 @@
   height: 34px;
   border-radius: var(--radius-full);
   background: var(--color-sidebar-accent);
-  color: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -117,7 +117,7 @@
 }
 
 .userName {
-  color: #fff;
+  color: var(--color-sidebar-text-active);
   font-size: var(--font-size-sm);
   font-weight: 600;
 }
@@ -147,7 +147,7 @@
 
 .footerLink:hover {
   background: var(--color-sidebar-hover);
-  color: #fff;
+  color: var(--color-sidebar-text-active);
 }
 
 .topbar {
@@ -163,7 +163,7 @@
 /* Mobil çekmece: masaüstündeki kenar çubuğuyla aynı koyu zemin */
 .drawerDialog {
   background: var(--color-sidebar-bg);
-  color: #fff;
+  color: var(--color-sidebar-text-active);
 }
 
 .drawerDialog header {
@@ -172,7 +172,7 @@
 
 .drawerDialog header button:hover {
   background: var(--color-sidebar-hover);
-  color: #fff;
+  color: var(--color-sidebar-text-active);
 }
 
 .drawer {
@@ -202,7 +202,7 @@
     height: var(--topbar-height);
     padding: 0 var(--space-3);
     border-bottom: 1px solid var(--color-border);
-    background: rgb(246 244 239 / 0.92);
+    background: rgb(17 18 20 / 0.92);
     backdrop-filter: blur(12px);
   }
 

@@ -60,7 +60,7 @@ app.UseCustomExceptionHandler();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
-    dbContext.Database.Migrate();
+    DatabaseStartupRetry.Run(() => dbContext.Database.Migrate(), app.Logger);
 
     // Admin seed: şifre koda gömülmez, yapılandırmadan (AdminSeed:Password) okunur
     var adminEmail = (builder.Configuration["AdminSeed:Email"] ?? "admin@eticaret.com").Trim().ToLowerInvariant();

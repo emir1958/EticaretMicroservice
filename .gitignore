@@ -371,3 +371,11 @@ FodyWeavers.xsd
 
 # Playwright MCP çıktıları (ekran görüntüleri, konsol günlükleri)
 .playwright-mcp/
+
+.agent/
+
+# Yerel araç ve not dosyaları
+avenoxbeyin/
+HANDOFF.md
+skills-lock.json
+docs/tasarim-brief.md

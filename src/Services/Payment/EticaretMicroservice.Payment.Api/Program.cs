@@ -111,7 +111,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
-    dbContext.Database.Migrate();
+    DatabaseStartupRetry.Run(() => dbContext.Database.Migrate(), app.Logger);
 }
 
 if (app.Environment.IsDevelopment())

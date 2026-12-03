@@ -14,6 +14,7 @@ import Logo from "../../shared/components/Logo";
 import Menu from "../../shared/components/Menu";
 import SearchInput from "../../shared/components/SearchInput";
 import { useAsync } from "../../shared/hooks/useAsync";
+import { useScrolled } from "../../shared/hooks/useScrolled";
 import styles from "./CustomerLayout.module.css";
 
 // Header'a sığan kategori sayısı; tamamı menü çekmecesinde ve footer'da
@@ -42,6 +43,8 @@ export default function CustomerLayout() {
   const navCategories = categories.filter((c) => c.name !== UNCATEGORIZED).slice(0, NAV_CATEGORY_LIMIT);
   const activeCategory = pathname === "/products" ? searchParams.get("category") : null;
   const isSaleActive = pathname === "/products" && searchParams.get("sale") === "1";
+  const isScrolled = useScrolled();
+  const isOverlay = pathname === "/" && !isScrolled && !isSearchOpen;
 
   const handleSearch = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -60,7 +63,7 @@ export default function CustomerLayout() {
 
       <div className={styles.announcement}>Tüm siparişlerde ücretsiz kargo · Stok, siparişi verdiğin an senin için ayrılır</div>
 
-      <header className={styles.header}>
+      <header className={`${styles.header} ${isOverlay ? styles.headerOverlay : ""}`}>
         <div className={styles.headerInner}>
           <IconButton icon={MenuIcon} label="Menüyü aç" className={styles.menuButton} onClick={() => setIsMenuOpen(true)} />
 
@@ -88,13 +91,9 @@ export default function CustomerLayout() {
           </nav>
 
           <div className={styles.actions}>
-            <form className={styles.search} role="search" onSubmit={handleSearch}>
-              <SearchInput value={query} onChange={setQuery} label="Ürün ara" placeholder="Ürün ara" />
-            </form>
             <IconButton
               icon={Search}
               label="Ara"
-              className={styles.searchToggle}
               aria-expanded={isSearchOpen}
               onClick={() => setIsSearchOpen((open) => !open)}
             />
@@ -145,13 +144,13 @@ export default function CustomerLayout() {
         </div>
 
         {isSearchOpen && (
-          <form className={styles.mobileSearch} role="search" onSubmit={handleSearch}>
-            <SearchInput value={query} onChange={setQuery} label="Ürün ara" placeholder="Ürün ara" autoFocus />
+          <form className={styles.searchPanel} role="search" onSubmit={handleSearch}>
+            <SearchInput className={styles.searchField} value={query} onChange={setQuery} label="Ürün ara" placeholder="Ürün ara" autoFocus />
           </form>
         )}
       </header>
 
-      <main id="icerik" className={styles.main}>
+      <main id="icerik" className={`${styles.main} ${pathname === "/" ? styles.mainHome : ""}`}>
         <Outlet />
       </main>
 
@@ -188,7 +187,7 @@ export default function CustomerLayout() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>
-            <Logo tone="light" />
+            <Logo />
             <p>{brand.description}</p>
           </div>
 

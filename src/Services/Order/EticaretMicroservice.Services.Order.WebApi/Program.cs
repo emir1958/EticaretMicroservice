@@ -163,7 +163,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
-    dbContext.Database.Migrate();
+    DatabaseStartupRetry.Run(() => dbContext.Database.Migrate(), app.Logger);
 }
 
 app.Run();

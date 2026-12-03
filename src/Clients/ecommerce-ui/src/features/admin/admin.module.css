@@ -149,7 +149,7 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -226,7 +226,7 @@
   gap: var(--space-1);
   min-height: 36px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   font-weight: 600;
   white-space: nowrap;
 }

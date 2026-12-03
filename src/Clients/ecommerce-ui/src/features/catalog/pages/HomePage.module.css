@@ -1,151 +1,68 @@
 /* --- Hero --- */
 
 .hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-8) 0 var(--space-12);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: max(560px, calc(100svh - 34px));
+  /* Şeffaf header görselin üstünde durur */
+  margin-top: calc(-1 * var(--header-height) - 1px);
+  background: #000;
+}
+
+.hero .heroMedia {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+
+.heroMedia img {
+  object-position: 62% 30%;
+}
+
+/* Görsel yokken hero boş zemin olarak kalır */
+.heroMedia svg {
+  display: none;
+}
+
+.hero::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.65), transparent 60%),
+    linear-gradient(to top, var(--color-bg), transparent 35%);
+  content: "";
+  pointer-events: none;
+}
+
+.heroText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: var(--space-20) var(--page-gutter);
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-accent);
-  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
   font-weight: 600;
-}
-
-.eyebrow::before {
-  width: 24px;
-  height: 2px;
-  background: currentcolor;
-  content: "";
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 .heroTitle {
-  margin-top: var(--space-4);
+  max-width: 18ch;
   font-size: var(--font-size-hero);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
-
-.heroTitle em {
-  display: block;
-  color: var(--color-text-muted);
-  font-style: normal;
-}
-
-.heroLead {
-  max-width: 46ch;
-  margin-top: var(--space-6);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-lg);
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-8);
-}
-
-.heroVisual {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  align-items: end;
-  gap: var(--space-4);
-  min-height: 420px;
-}
-
-.heroCard {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-}
-
-.heroPicture {
-  transition: transform 600ms var(--ease-out);
-}
-
-.heroCard:hover .heroPicture {
-  transform: scale(1.03);
-}
-
-.heroCardMain .heroPicture {
-  aspect-ratio: 4 / 5;
-}
-
-.heroCardSide .heroPicture {
-  aspect-ratio: 3 / 4;
-}
-
-.heroChip {
-  position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-3);
-  left: var(--space-3);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 0.92);
-  backdrop-filter: blur(8px);
-  font-size: var(--font-size-sm);
-}
-
-.heroChipName {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.heroChipPrice {
-  flex-shrink: 0;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* --- Vaatler --- */
-
-.promises {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-6);
-  padding: var(--space-6) 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.promise {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.promiseIcon {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--color-accent);
-}
-
-.promiseTitle {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.promiseText {
-  margin-top: 2px;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
 }
 
 .error {
@@ -153,157 +70,325 @@
   align-items: center;
 }
 
+/* --- Ürün sahnesi: büyük görsel ve yanında metin --- */
+
+.spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  margin-top: var(--space-12);
+  background: var(--color-surface-muted);
+}
+
+.spotlight + .spotlight {
+  margin-top: 2px;
+}
+
+.spotlight:nth-of-type(odd) .spotlightLink {
+  order: 1;
+}
+
+.spotlight:nth-of-type(odd) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.spotlightLink {
+  display: block;
+  overflow: hidden;
+}
+
+.spotlightMedia {
+  height: clamp(480px, 82vh, 820px);
+}
+
+.spotlightMedia img {
+  transition: transform 900ms var(--ease-out);
+}
+
+.spotlightLink:hover img {
+  transform: scale(1.03);
+}
+
+.spotlightText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-10);
+}
+
+.spotlightName {
+  font-size: var(--font-size-3xl);
+  font-weight: 300;
+  letter-spacing: 0.08em;
+}
+
+.spotlightDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 44ch;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+}
+
+.spotlightPrice {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.spotlightSkeleton {
+  height: 60vh;
+  margin-top: var(--space-12);
+}
+
 /* --- Bölümler --- */
 
 .section {
-  margin-top: var(--space-16);
+  margin-top: clamp(80px, 10vw, 152px);
 }
 
 .sectionHead {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-10);
+  text-align: center;
 }
 
 .sectionTitle {
   font-size: var(--font-size-3xl);
+  font-weight: 300;
+  letter-spacing: 0.12em;
 }
 
 .sectionLink {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
   font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: color var(--transition);
 }
 
 .sectionLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--color-text);
 }
 
-/* --- Kategoriler --- */
+/* --- Boşluksuz görsel karoları --- */
+
+.categories,
+.scenes {
+  display: grid;
+  gap: 2px;
+}
 
 .categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
-.category {
+.scenes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  color: #fff;
 }
 
 .categoryPicture {
-  aspect-ratio: 4 / 5;
-  transition: transform 600ms var(--ease-out);
+  height: clamp(360px, 46vw, 640px);
 }
 
-.category:hover .categoryPicture {
-  transform: scale(1.05);
+.scenePicture {
+  height: clamp(420px, 52vw, 720px);
 }
 
-.categoryLabel {
+.tile img {
+  transition: transform 900ms var(--ease-out);
+}
+
+.tile:hover img {
+  transform: scale(1.04);
+}
+
+.tileLabel {
   position: absolute;
   inset: auto 0 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
-  padding: var(--space-12) var(--space-4) var(--space-4);
-  background: linear-gradient(to top, rgb(23 24 28 / 0.78), transparent);
+  padding: var(--space-16) var(--space-4) var(--space-8);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
+  text-align: center;
 }
 
-.categoryName {
-  display: block;
+.tileTitle {
   font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-size: var(--font-size-xl);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-.categoryCount {
-  display: block;
-  font-size: var(--font-size-xs);
-  opacity: 0.85;
+.tileText {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
-/* --- Koyu şerit --- */
+/* --- Atölyeden --- */
 
-.banner {
+.story {
+  margin-top: clamp(80px, 10vw, 152px);
+  background: var(--color-sidebar-bg);
+}
+
+.storyMedia {
+  height: clamp(360px, 54vw, 760px);
+}
+
+.storyText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-20) var(--page-gutter);
+  text-align: center;
+}
+
+.storyTitle {
+  max-width: 22ch;
+  font-size: var(--font-size-3xl);
+  font-weight: 300;
+  letter-spacing: 0.12em;
+}
+
+.storyBody {
+  max-width: 52ch;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+}
+
+/* --- Vaatler: footer'a bitişik sessiz şerit --- */
+
+.promises {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-8);
-  margin-top: var(--space-16);
-  padding: var(--space-12);
-  border-radius: var(--radius-xl);
+  justify-content: center;
+  gap: var(--space-3) var(--space-16);
+  margin-top: 0;
+  margin-bottom: calc(-1 * var(--space-20));
+  padding-block: var(--space-6);
+  padding-inline: var(--page-gutter);
+  border-block: 1px solid var(--color-border);
   background: var(--color-sidebar-bg);
-  color: #fff;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  list-style: none;
+  text-transform: uppercase;
 }
 
-.bannerEyebrow {
-  color: var(--color-sidebar-accent);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+/* --- Açılış: görsel yavaşça yerine oturur, yazılar sırayla belirir --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroMedia img {
+    animation: settle 9s var(--ease-out) both;
+  }
+
+  .heroText > * {
+    animation: rise 1200ms var(--ease-out) both;
+  }
+
+  .heroText > :nth-child(2) {
+    animation-delay: 200ms;
+  }
+
+  .heroText > :nth-child(3) {
+    animation-delay: 400ms;
+  }
+
+  /* Kaydırınca belirme: desteklemeyen tarayıcıda içerik doğrudan görünür */
+  @supports (animation-timeline: view()) {
+    .section > *,
+    .spotlightText > *,
+    .storyText > * {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0 entry 200px;
+    }
+  }
 }
 
-.bannerTitle {
-  max-width: 18ch;
-  margin-top: var(--space-3);
-  font-size: var(--font-size-3xl);
+@keyframes settle {
+  from {
+    transform: scale(1.1);
+  }
 }
 
-.bannerText {
-  max-width: 48ch;
-  margin-top: var(--space-4);
-  color: var(--color-sidebar-text);
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
 }
 
 @media (max-width: 960px) {
-  .hero {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-    padding-top: var(--space-4);
+  .spotlight,
+  .spotlight:nth-of-type(odd) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .heroVisual {
-    min-height: 0;
-  }
-
-  .promises {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .spotlight:nth-of-type(odd) .spotlightLink {
+    order: 0;
   }
 }
 
 @media (max-width: 720px) {
-  .heroActions > * {
-    flex: 1;
+  .spotlight,
+  .spotlightSkeleton {
+    margin-top: var(--space-8);
   }
 
-  .promises {
-    gap: var(--space-5) var(--space-4);
+  .spotlightMedia {
+    height: auto;
+    aspect-ratio: 4 / 5;
   }
 
-  .section {
-    margin-top: var(--space-12);
+  .spotlightText {
+    padding: var(--space-8) var(--page-gutter);
   }
 
   .categories {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
   }
 
-  .banner {
-    margin-top: var(--space-12);
-    padding: var(--space-8) var(--space-6);
+  .scenes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scenePicture {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .storyText {
+    padding-block: var(--space-12);
+  }
+
+  .promises {
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: calc(-1 * var(--space-12));
   }
 }

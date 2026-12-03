@@ -16,8 +16,8 @@ server {
         proxy_set_header X-Forwarded-Proto https;
     }
 
-    # SignalR (WebSocket) bağlantısı
-    location /orderhub/ {
+    # SignalR (WebSocket) bağlantısı. Sonda "/" yok: bağlantı /orderhub?id=... adresine açılır
+    location /orderhub {
         proxy_pass ${GATEWAY_URL};
         proxy_ssl_server_name on;
         proxy_http_version 1.1;

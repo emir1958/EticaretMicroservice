@@ -5,8 +5,8 @@
 }
 
 .mark {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
 }
 
@@ -15,37 +15,29 @@
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: 0.01em;
 }
 
-.dark {
-  color: var(--color-text);
+.nameLight {
+  font-weight: 400;
 }
 
-.dark .markBg {
-  fill: var(--color-primary);
+.markLine,
+.markAccent {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.dark .markLine {
-  fill: #fff;
+.logo {
+  color: var(--color-sidebar-text-active);
 }
 
-.light {
-  color: #fff;
-}
-
-.light .markBg {
-  fill: #fff;
-}
-
-.light .markLine {
-  fill: var(--color-primary);
+.markLine {
+  stroke: currentcolor;
 }
 
 .markAccent {
-  fill: var(--color-sidebar-accent);
-}
-
-.light .markAccent {
-  fill: var(--color-accent);
+  stroke: var(--color-brand-accent);
 }

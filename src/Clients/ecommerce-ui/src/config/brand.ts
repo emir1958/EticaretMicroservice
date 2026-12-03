@@ -1,6 +1,7 @@
 export const brand = {
-  name: "düzen",
-  tagline: "Çalışma alanın için seçilmiş teknoloji",
-  description:
-    "Klavyeden aydınlatmaya, her gün kullandığın masayı daha iyi hale getiren ürünleri tek tek seçiyoruz.",
+  name: "Ekenform",
+  // Logodaki yazım: ilk parça kalın, ikincisi ince
+  wordmark: ["eken", "form"],
+  tagline: "3D baskı figür ve dekor",
+  description: "Figürden mumluğa, evine ve masana karakter katan 3D baskı parçalar.",
 };
