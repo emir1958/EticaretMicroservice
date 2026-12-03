@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* Tam genişlik bantlar (100vw) yatay kaydırma oluşturmasın */
+  overflow-x: clip;
 }
 
 /* Klavye kullanıcısı menüyü atlayıp doğrudan içeriğe geçebilir; yalnızca odaklanınca görünür */
@@ -25,7 +27,7 @@
 
 .announcement {
   padding: var(--space-2) var(--page-gutter);
-  background: var(--color-primary);
+  background: var(--color-sidebar-bg);
   color: var(--color-sidebar-text);
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -39,8 +41,9 @@
   top: 0;
   z-index: var(--z-header);
   border-bottom: 1px solid var(--color-border);
-  background: rgb(246 244 239 / 0.88);
+  background: rgb(17 18 20 / 0.88);
   backdrop-filter: saturate(160%) blur(14px);
+  transition: background var(--duration-slow) var(--ease-out), border-color var(--duration-slow) var(--ease-out);
 }
 
 .headerInner {
@@ -59,8 +62,7 @@
   border-radius: var(--radius-sm);
 }
 
-.menuButton,
-.searchToggle {
+.menuButton {
   display: none;
 }
 
@@ -76,10 +78,12 @@
 .navLink {
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   white-space: nowrap;
   transition: background var(--transition), color var(--transition);
 }
@@ -108,10 +112,6 @@
   margin-left: auto;
 }
 
-.search {
-  width: 220px;
-}
-
 .account {
   display: inline-flex;
   align-items: center;
@@ -119,7 +119,7 @@
   min-height: 44px;
   padding: 0 var(--space-3) 0 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -151,8 +151,42 @@
   white-space: nowrap;
 }
 
-.mobileSearch {
+.searchPanel {
+  display: flex;
+  justify-content: flex-end;
+  max-width: var(--container-width);
+  margin: 0 auto;
   padding: 0 var(--page-gutter) var(--space-3);
+}
+
+.searchField {
+  width: min(420px, 100%);
+}
+
+/* --- Ana sayfada tepedeyken: koyu hero üzerinde şeffaf header --- */
+
+.headerOverlay {
+  border-bottom-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--color-sidebar-text-active);
+}
+
+.headerOverlay .navLink,
+.headerOverlay .login {
+  color: var(--color-sidebar-text);
+}
+
+.headerOverlay .navLink:hover,
+.headerOverlay .login:hover,
+.headerOverlay .account:hover,
+.headerOverlay .account[aria-expanded="true"] {
+  background: var(--color-sidebar-hover);
+}
+
+.headerOverlay .navLink:not(.navSale):hover,
+.headerOverlay .login:hover {
+  color: var(--color-sidebar-text-active);
 }
 
 /* --- İçerik --- */
@@ -163,6 +197,11 @@
   max-width: var(--container-width);
   margin: 0 auto;
   padding: var(--space-6) var(--page-gutter) var(--space-20);
+}
+
+/* Ana sayfada hero doğrudan header'ın altından başlar */
+.main.mainHome {
+  padding-top: 0;
 }
 
 /* --- Mobil menü çekmecesi --- */
@@ -230,7 +269,7 @@
 
 .footerColumn h2 {
   margin-bottom: var(--space-1);
-  color: #fff;
+  color: var(--color-sidebar-text-active);
   font-family: var(--font-sans);
   font-size: var(--font-size-sm);
   font-weight: 600;
@@ -238,7 +277,7 @@
 }
 
 .footerColumn a:hover {
-  color: #fff;
+  color: var(--color-sidebar-text-active);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -252,7 +291,7 @@
   font-size: var(--font-size-xs);
 }
 
-/* Tablet: kategori menüsü çekmeceye taşınır, arama kalır */
+/* Tablet: kategori menüsü çekmeceye taşınır */
 @media (max-width: 1240px) {
   .nav {
     display: none;
@@ -272,16 +311,11 @@
   }
 }
 
-/* Telefon: arama ikonla açılır, giriş butonunda yalnızca ikon kalır */
+/* Telefon: giriş butonunda yalnızca ikon kalır */
 @media (max-width: 720px) {
-  .search,
   .accountName,
   .loginText {
     display: none;
-  }
-
-  .searchToggle {
-    display: inline-grid;
   }
 
   .actions {

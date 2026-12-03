@@ -123,7 +123,7 @@ export default function ProductForm({ product, categories, formId, onSaved, onSa
         maxLength={120}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Örn: Tık 75 Mekanik Klavye"
+        placeholder="Örn: Geometrik Mumluk"
       />
 
       <FormField

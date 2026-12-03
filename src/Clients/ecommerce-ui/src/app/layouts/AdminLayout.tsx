@@ -95,7 +95,7 @@ export default function AdminLayout() {
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <Link to="/admin" className={styles.brand}>
-          <Logo tone="light" />
+          <Logo />
           <span className={styles.brandTag}>Yönetim</span>
         </Link>
         {navigation}

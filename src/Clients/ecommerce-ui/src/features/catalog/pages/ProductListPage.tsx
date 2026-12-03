@@ -15,7 +15,6 @@ import {
   type ProductFilters,
 } from "../catalogView";
 import ProductGrid from "../components/ProductGrid";
-import type { Category } from "../types";
 import styles from "./ProductListPage.module.css";
 
 const PAGE_SIZE = 12;
@@ -28,10 +27,20 @@ export default function ProductListPage() {
   const searchKey = searchParams.toString();
   const params = toProductSearchParams(searchParams, PAGE_SIZE);
   const { q, minPrice, maxPrice, onSale, page } = params;
-  const { data, error, isLoading, reload } = useAsync(
-    () => Promise.all([searchProductsWithStock(params), getCategories({ q, minPrice, maxPrice, onSale })]),
+  const {
+    data: results,
+    error,
+    isLoading,
+    reload,
+  } = useAsync(
+    () => searchProductsWithStock(params),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- İstek parametreleri URL'den türetilir.
     [searchKey],
+  );
+  // Seçili kategoriye bağlı değildir: kategori değişince çipler yeniden yüklenmez
+  const { data: categories = [] } = useAsync(
+    () => getCategories({ q, minPrice, maxPrice, onSale }),
+    [q, minPrice, maxPrice, onSale],
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
@@ -58,7 +67,6 @@ export default function ProductListPage() {
     setSearchParams(next);
   };
 
-  const [results, categories = []] = data ?? [];
   const pageItems = results?.items ?? [];
   const totalCount = results?.totalCount ?? 0;
   const pageCount = Math.ceil(totalCount / PAGE_SIZE);
@@ -66,7 +74,6 @@ export default function ProductListPage() {
   const priceLabel = PRICE_RANGES.find((r) => r.value === filters.priceRange)?.label;
   const chips: { key: string; label: string }[] = [];
   if (filters.query) chips.push({ key: "q", label: `"${filters.query}"` });
-  if (filters.category) chips.push({ key: "category", label: filters.category });
   if (priceLabel) chips.push({ key: "price", label: priceLabel });
   if (filters.onSaleOnly) chips.push({ key: "sale", label: "İndirimdekiler" });
 
@@ -75,17 +82,38 @@ export default function ProductListPage() {
     ? [{ label: "Ana sayfa", to: "/" }, { label: "Ürünler", to: "/products" }, { label: filters.category }]
     : [{ label: "Ana sayfa", to: "/" }, { label: "Ürünler" }];
 
-  const filterPanel = (
-    <FilterPanel filters={filters} categories={categories} onChange={setParam} />
-  );
+  const filterPanel = <FilterPanel filters={filters} onChange={setParam} />;
 
   return (
     <>
       <Breadcrumb items={crumbs} />
 
-      <header className={styles.header}>
+      <header className={`full-bleed ${styles.header}`}>
         <h1 className={styles.title}>{title}</h1>
-        {!isLoading && !error && <p className={styles.count}>{totalCount} ürün</p>}
+        <p className={styles.count}>{!isLoading && !error ? `${totalCount} ürün` : "\u00a0"}</p>
+
+        <nav className={styles.categories} aria-label="Kategoriler">
+          <button
+            type="button"
+            className={styles.categoryChip}
+            aria-pressed={!filters.category}
+            onClick={() => setParam("category", null)}
+          >
+            Tümü
+          </button>
+          {categories.map((category) => (
+            <button
+              key={category.name}
+              type="button"
+              className={styles.categoryChip}
+              aria-pressed={filters.category === category.name}
+              onClick={() => setParam("category", category.name)}
+            >
+              {category.name}
+              <span className={styles.categoryCount}>{category.count}</span>
+            </button>
+          ))}
+        </nav>
       </header>
 
       <div className={styles.layout}>
@@ -183,44 +211,14 @@ export default function ProductListPage() {
 
 interface FilterPanelProps {
   filters: ProductFilters;
-  categories: Category[];
   onChange: (key: string, value: string | null) => void;
 }
 
 // Hem masaüstündeki kenar panelinde hem mobildeki çekmecede kullanılır. Seçenekler radyo düğmesi değil
 // aria-pressed'li butondur: aynı sayfada iki kopyası bulunduğunda radyo grupları birbirine karışırdı.
-function FilterPanel({ filters, categories, onChange }: FilterPanelProps) {
+function FilterPanel({ filters, onChange }: FilterPanelProps) {
   return (
     <div className={styles.panel}>
-      <section>
-        <h2 className={styles.groupTitle}>Kategori</h2>
-        <ul className={styles.options}>
-          <li>
-            <button
-              type="button"
-              className={styles.option}
-              aria-pressed={!filters.category}
-              onClick={() => onChange("category", null)}
-            >
-              Tümü
-            </button>
-          </li>
-          {categories.map((category) => (
-            <li key={category.name}>
-              <button
-                type="button"
-                className={styles.option}
-                aria-pressed={filters.category === category.name}
-                onClick={() => onChange("category", category.name)}
-              >
-                {category.name}
-                <span className={styles.optionCount}>{category.count}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section>
         <h2 className={styles.groupTitle}>Fiyat</h2>
         <ul className={styles.options}>

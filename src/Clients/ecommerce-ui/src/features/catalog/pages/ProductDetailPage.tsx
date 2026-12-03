@@ -15,6 +15,7 @@ import { useCart } from "../../cart/CartContext";
 import { getAvailableStock } from "../../stock/api";
 import { getProduct, getProductsWithStock } from "../api";
 import { categoryOf, discountPercent, sortProducts, stockStateOf } from "../catalogView";
+import FeatureGrid from "../components/FeatureGrid";
 import Price from "../components/Price";
 import ProductGrid from "../components/ProductGrid";
 import styles from "./ProductDetailPage.module.css";
@@ -123,12 +124,12 @@ function ProductDetailContent({ id }: { id: string }) {
         ]}
       />
 
-      <section className={styles.product}>
+      <section className={`full-bleed ${styles.product}`}>
         <div className={styles.media}>
           <Picture
             src={product.imageUrl}
             alt={product.name}
-            width={720}
+            width={960}
             loading="eager"
             className={`${styles.picture} ${stockState === "out" ? styles.pictureOut : ""}`}
           />
@@ -161,7 +162,7 @@ function ProductDetailContent({ id }: { id: string }) {
 
           <div className={styles.purchase}>
             <QuantityStepper value={quantity} max={Math.max(remaining, 1)} onChange={setQuantity} label={product.name} />
-            <Button size="lg" className={styles.addButton} onClick={handleAdd} disabled={!canAdd}>
+            <Button size="lg" variant="accent" className={styles.addButton} onClick={handleAdd} disabled={!canAdd}>
               <ShoppingBag size={18} aria-hidden="true" />
               {addLabel}
             </Button>
@@ -181,6 +182,11 @@ function ProductDetailContent({ id }: { id: string }) {
         </div>
       </section>
 
+      <section className={styles.details}>
+        <h2 className={styles.sectionTitle}>Parçanın ayrıntıları</h2>
+        <FeatureGrid />
+      </section>
+
       {related.length > 0 && (
         <section className={styles.related}>
           <h2 className={styles.sectionTitle}>Bunlar da ilgini çekebilir</h2>
@@ -195,7 +201,7 @@ function DetailSkeleton() {
   return (
     <div aria-busy="true" aria-label="Ürün yükleniyor">
       <Skeleton className={styles.skeletonCrumb} />
-      <div className={styles.product}>
+      <div className={`full-bleed ${styles.product}`}>
         <Skeleton className={styles.skeletonMedia} />
         <div className={styles.info}>
           <Skeleton className={styles.skeletonLineShort} />

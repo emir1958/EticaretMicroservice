@@ -38,6 +38,11 @@
   gap: var(--space-1);
 }
 
+.badges span {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
 .body {
   display: flex;
   flex-direction: column;
@@ -47,8 +52,10 @@
 
 .category {
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .name {
@@ -56,10 +63,10 @@
   overflow: hidden;
   margin-bottom: var(--space-1);
   font-family: var(--font-sans);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.35;
-  letter-spacing: 0;
+  letter-spacing: 0.06em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
@@ -80,7 +87,7 @@
   height: 44px;
   margin-top: calc(100% - 44px - var(--space-3));
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-md);
