@@ -1,0 +1,165 @@
+/* Küçük resimler sahnenin yanında ayrı bir sütunda durur: görselin üstünü kapatmaz */
+.root {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+/* Kareler dikey (9:16) stüdyo render'ı: kırpılmadan sığdırılır, boşluğu renderın zemin geçişi doldurur */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #020202 0%, #020202 46%, #23272a 52%, #464d4d 60%, #4d5453 72%, #575d5a 100%);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.stage .fill {
+  background: transparent;
+}
+
+.still,
+.spin img,
+.stage .fill img {
+  position: absolute;
+  inset: 0;
+  /* Kutu görselin kendi oranını alır: maske tam görselin kenarına oturur */
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  margin: auto;
+  object-fit: contain;
+  /* Görselin kenarı zemine yumuşakça karışır, dikiş görünmez */
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* Dikey kaydırma tarayıcıda kalır; yatay hareket ürünü döndürür */
+.spin {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.spin:active {
+  cursor: grabbing;
+}
+
+.spin img {
+  pointer-events: none;
+}
+
+.spin:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -6px;
+}
+
+.hint {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgb(17 18 20 / 0.7);
+  backdrop-filter: blur(8px);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.thumbs {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.thumb {
+  position: relative;
+  overflow: hidden;
+  width: 64px;
+  aspect-ratio: 9 / 16;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #020202;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity var(--transition), border-color var(--transition);
+}
+
+.thumb:hover,
+.thumb[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.thumb[aria-pressed="true"] {
+  border-color: var(--color-text);
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbBadge {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 0;
+  background: rgb(0 0 0 / 0.65);
+  color: var(--color-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Tablet ve telefonda küçük resimler sahnenin altında yatay sıralanır */
+@media (max-width: 960px) {
+  .root {
+    flex-direction: column;
+    padding: 0 0 var(--space-3);
+  }
+
+  .stage {
+    border-radius: 0;
+  }
+
+  .thumbs {
+    order: 0;
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .thumb {
+    width: 40px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hint {
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+}

@@ -1,9 +1,12 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { brand } from "../../../config/brand";
 import { useAsync } from "../../../shared/hooks/useAsync";
 import Alert from "../../../shared/components/Alert";
 import Button, { ButtonLink } from "../../../shared/components/Button";
+import FilterTabs from "../../../shared/components/FilterTabs";
+import IconButton from "../../../shared/components/IconButton";
 import Picture from "../../../shared/components/Picture";
 import Skeleton from "../../../shared/components/Skeleton";
 import { formatPrice } from "../../../shared/utils/format";
@@ -14,23 +17,25 @@ import styles from "./HomePage.module.css";
 
 const PROMISES = ["Ücretsiz kargo", "Stok senin için ayrılır", "Canlı sipariş takibi", "Güvenli ödeme"];
 
-const HERO_IMAGE = "/home/hero.png";
+const HERO_IMAGE = "/home/hero.webp";
+// Dikey ekranda yatay görsel kırpılmasın diye ayrı kompozisyon
+const HERO_PORTRAIT_IMAGE = "/home/hero-portrait.webp";
 const STORY_IMAGE = "/home/story.png";
-const SCENES = [
+const ALL = "";
+const ROOMS = [
   {
-    title: "Masa dekoru",
-    text: "Çalışırken göz önünde duran küçük parçalar.",
-    image: "/home/scene-spider.png",
+    category: "Ev ve Masa",
+    image: "/home/desk.webp",
+    alt: "Ahşap masada kalemlerle dolu turkuaz kapüşonlu kalemlik, kupa ve defter",
+    eyebrow: "Masanda",
+    title: "Kalemlerin yeni evi",
   },
   {
-    title: "Hediye",
-    text: "Birine özel, raflarda kolay bulunmayan seçenekler.",
-    image: "/home/scene-hulk.png",
-  },
-  {
-    title: "Koleksiyon",
-    text: "Yan yana dizildikçe tamamlanan figürler.",
-    image: "/home/scene-ghost.png",
+    category: "Ev Dekoru",
+    image: "/home/shelf.webp",
+    alt: "Ahşap rafta kuru dallı dokulu vazo, kitapların üstünde mumluk ve bitkili oluklu saksı",
+    eyebrow: "Rafında",
+    title: "Sıcak bir köşe",
   },
 ];
 
@@ -38,6 +43,9 @@ const categoryLink = (name: string) => `/products?category=${encodeURIComponent(
 
 export default function HomePage() {
   const { data: products = [], error, isLoading, reload } = useAsync(getProductsWithStock, []);
+  const [shelf, setShelf] = useState(ALL);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
 
   const featured = sortProducts(products, "featured");
   const inStock = featured.filter((p) => p.availableStock > 0);
@@ -46,13 +54,38 @@ export default function HomePage() {
   const spotlights = withImage.slice(0, withImage.length > 6 ? 2 : 1);
   const onSale = inStock.filter((p) => discountPercent(p) !== null);
   const categories = listCategories(products).filter((c) => c.name !== UNCATEGORIZED);
-  const sceneLink = (title: string) =>
-    categories.some((c) => c.name === title) ? categoryLink(title) : "/products";
+  const shelfTabs = [{ value: ALL, label: "Tümü" }, ...categories.map((c) => ({ value: c.name, label: c.name }))];
+  const shelfProducts = shelf === ALL ? inStock : inStock.filter((p) => categoryOf(p) === shelf);
+  const rooms = ROOMS.filter((room) => categories.some((c) => c.name === room.category));
+
+  // Kategori şeridinde sağa/sola kaydırılabilecek yer kaldı mı (okların açık/kapalı durumu)
+  const updateEdges = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    setEdges({
+      start: track.scrollLeft > 1,
+      end: track.scrollLeft + track.clientWidth < track.scrollWidth - 1,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [updateEdges, categories.length]);
+
+  const scrollTrack = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    if (track) track.scrollBy({ left: direction * track.clientWidth, behavior: "smooth" });
+  };
 
   return (
     <>
       <section className={`full-bleed ${styles.hero}`}>
-        <Picture src={HERO_IMAGE} alt="" width={1920} loading="eager" className={styles.heroMedia} />
+        <picture className={styles.heroMedia}>
+          <source media="(max-aspect-ratio: 1/1)" srcSet={HERO_PORTRAIT_IMAGE} />
+          <img src={HERO_IMAGE} alt="" />
+        </picture>
         <div className={styles.heroText}>
           <span className={styles.eyebrow}>{brand.tagline}</span>
           <h1 className={styles.heroTitle}>Küçük parçalar, sana ait köşeler</h1>
@@ -76,7 +109,13 @@ export default function HomePage() {
       {spotlights.map((product) => (
         <section key={product.id} className={`full-bleed ${styles.spotlight}`}>
           <Link to={`/product/${product.id}`} className={styles.spotlightLink} tabIndex={-1} aria-hidden="true">
+            {/* Görsel kırpılmaz; iki yandaki boşluk görselin kenar sütunları esnetilerek doldurulur */}
+            <span className={styles.spotlightEdge} style={{ backgroundImage: `url("${product.imageUrl}")` }} />
             <Picture src={product.imageUrl} alt="" width={960} className={styles.spotlightMedia} />
+            <span
+              className={`${styles.spotlightEdge} ${styles.spotlightEdgeEnd}`}
+              style={{ backgroundImage: `url("${product.imageUrl}")` }}
+            />
           </Link>
           <div className={styles.spotlightText}>
             <span className={styles.eyebrow}>{categoryOf(product)}</span>
@@ -98,16 +137,32 @@ export default function HomePage() {
               Tüm ürünler <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          <div className={`full-bleed ${styles.categories}`}>
-            {categories.map((category) => (
-              <Link key={category.name} to={categoryLink(category.name)} className={styles.tile}>
-                <Picture src={category.imageUrl} alt="" width={720} className={styles.categoryPicture} />
-                <span className={styles.tileLabel}>
-                  <span className={styles.tileText}>{category.count} ürün</span>
-                  <span className={styles.tileTitle}>{category.name}</span>
-                </span>
-              </Link>
-            ))}
+          <div className={`full-bleed ${styles.carousel}`}>
+            <div ref={trackRef} className={styles.categories} onScroll={updateEdges}>
+              {categories.map((category) => (
+                <Link key={category.name} to={categoryLink(category.name)} className={styles.tile}>
+                  <Picture src={category.imageUrl} alt="" width={720} className={styles.categoryPicture} />
+                  <span className={styles.tileLabel}>
+                    <span className={styles.tileText}>{category.count} ürün</span>
+                    <span className={styles.tileTitle}>{category.name}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <IconButton
+              icon={ChevronLeft}
+              label="Önceki kategoriler"
+              className={`${styles.carouselArrow} ${styles.carouselPrev}`}
+              disabled={!edges.start}
+              onClick={() => scrollTrack(-1)}
+            />
+            <IconButton
+              icon={ChevronRight}
+              label="Sonraki kategoriler"
+              className={`${styles.carouselArrow} ${styles.carouselNext}`}
+              disabled={!edges.end}
+              onClick={() => scrollTrack(1)}
+            />
           </div>
         </section>
       )}
@@ -116,11 +171,37 @@ export default function HomePage() {
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitle}>Öne çıkanlar</h2>
-            <Link to="/products" className={styles.sectionLink}>
-              Koleksiyonun tamamı <ArrowRight size={16} aria-hidden="true" />
+            {categories.length > 1 && (
+              <FilterTabs label="Kategori" tabs={shelfTabs} value={shelf} onChange={setShelf} />
+            )}
+            <Link to={shelf === ALL ? "/products" : categoryLink(shelf)} className={styles.sectionLink}>
+              {shelf === ALL ? "Koleksiyonun tamamı" : `${shelf} kategorisinin tamamı`}{" "}
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          <ProductGrid products={inStock.slice(0, 8)} isLoading={isLoading} columns="wide" />
+          <ProductGrid products={shelfProducts.slice(0, 8)} isLoading={isLoading} columns="wide" />
+        </section>
+      )}
+
+      {rooms.length > 0 && (
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle}>Evinde nasıl durur</h2>
+          </div>
+          <div className={`full-bleed ${styles.rooms}`}>
+            {rooms.map((room) => (
+              <Link key={room.category} to={categoryLink(room.category)} className={styles.room}>
+                <Picture src={room.image} alt={room.alt} width={960} className={styles.roomPicture} />
+                <span className={styles.roomCaption}>
+                  <span className={styles.eyebrow}>{room.eyebrow}</span>
+                  <span className={styles.tileTitle}>{room.title}</span>
+                  <span className={styles.sectionLink}>
+                    {room.category} kategorisi <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 
@@ -135,22 +216,6 @@ export default function HomePage() {
           <ProductGrid products={sortProducts(onSale, "discount").slice(0, 4)} columns="wide" />
         </section>
       )}
-      <section className={styles.section}>
-        <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>Nerede duracak?</h2>
-        </div>
-        <div className={`full-bleed ${styles.scenes}`}>
-          {SCENES.map((scene) => (
-            <Link key={scene.title} to={sceneLink(scene.title)} className={styles.tile}>
-              <Picture src={scene.image} alt="" width={720} className={styles.scenePicture} />
-              <span className={styles.tileLabel}>
-                <span className={styles.tileTitle}>{scene.title}</span>
-                <span className={styles.tileText}>{scene.text}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       <section className={`full-bleed ${styles.story}`}>
         <Picture src={STORY_IMAGE} alt="" width={1920} className={styles.storyMedia} />

@@ -50,6 +50,10 @@ public class SampleCatalogSeeder : BackgroundService
                     CompareAtPrice = sample.CompareAtPrice,
                     Category = sample.Category,
                     ImageUrl = sample.ImageUrl,
+                    Material = sample.Material,
+                    Dimensions = sample.Dimensions,
+                    Color = sample.Color,
+                    SpinFrames = sample.SpinFrames.ToList(),
                     IsSample = true
                 });
             }

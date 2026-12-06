@@ -73,6 +73,9 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
                 Price = dto.Price,
                 ImageUrl = dto.ImageUrl ?? string.Empty,
                 Category = dto.Category?.Trim() ?? string.Empty,
+                Material = dto.Material?.Trim() ?? string.Empty,
+                Dimensions = dto.Dimensions?.Trim() ?? string.Empty,
+                Color = dto.Color?.Trim() ?? string.Empty,
                 CompareAtPrice = NormalizeCompareAtPrice(dto.CompareAtPrice, dto.Price)
             };
 
@@ -102,6 +105,9 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
             existingProduct.Description = dto.Description;
             existingProduct.Price = dto.Price;
             existingProduct.Category = dto.Category?.Trim() ?? string.Empty;
+            existingProduct.Material = dto.Material?.Trim() ?? string.Empty;
+            existingProduct.Dimensions = dto.Dimensions?.Trim() ?? string.Empty;
+            existingProduct.Color = dto.Color?.Trim() ?? string.Empty;
             existingProduct.CompareAtPrice = NormalizeCompareAtPrice(dto.CompareAtPrice, dto.Price);
 
             existingProduct.ImageUrl = !string.IsNullOrWhiteSpace(dto.ImageUrl)

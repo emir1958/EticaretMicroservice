@@ -6,6 +6,11 @@ export interface Product {
   imageUrl: string;
   // Boş olabilir: eski ürünlerde kategori yok (arayüzde "Diğer" altında gösterilir)
   category: string;
+  material: string;
+  dimensions: string;
+  color: string;
+  // 360° görünüm kareleri, ürün etrafında sırayla; boşsa yalnızca ana görsel gösterilir
+  spinFrames: string[];
   // İndirim öncesi liste fiyatı; yalnızca price'tan büyükse doludur
   compareAtPrice: number | null;
   // Geliştirme ortamındaki seed ile eklenen örnek ürün
@@ -22,6 +27,9 @@ export interface ProductInput {
   price: number;
   imageUrl: string;
   category: string;
+  material: string;
+  dimensions: string;
+  color: string;
   compareAtPrice: number | null;
 }
 

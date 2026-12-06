@@ -7,7 +7,6 @@ import Badge from "../../../shared/components/Badge";
 import Breadcrumb from "../../../shared/components/Breadcrumb";
 import Button, { ButtonLink } from "../../../shared/components/Button";
 import EmptyState from "../../../shared/components/EmptyState";
-import Picture from "../../../shared/components/Picture";
 import QuantityStepper from "../../../shared/components/QuantityStepper";
 import Skeleton from "../../../shared/components/Skeleton";
 import { useAuth } from "../../auth/AuthContext";
@@ -15,25 +14,26 @@ import { useCart } from "../../cart/CartContext";
 import { getAvailableStock } from "../../stock/api";
 import { getProduct, getProductsWithStock } from "../api";
 import { categoryOf, discountPercent, sortProducts, stockStateOf } from "../catalogView";
-import FeatureGrid from "../components/FeatureGrid";
 import Price from "../components/Price";
 import ProductGrid from "../components/ProductGrid";
+import ProductMedia from "../components/ProductMedia";
 import styles from "./ProductDetailPage.module.css";
 
 const STOCK_VIEW = {
   in: { tone: "success", label: "Stokta" },
   low: { tone: "warning", label: "Tükenmek üzere" },
   out: { tone: "neutral", label: "Stokta yok" },
+  unknown: { tone: "neutral", label: "Stok bilgisi alınamadı" },
 } as const;
 
 // Bu ekranın ihtiyacı üç isteğin birleşimi; api.ts fonksiyonlarını bir araya getirir, HTTP bilmez.
 async function loadProductDetail(id: string) {
   const [product, stockCount, allProducts] = await Promise.all([
     getProduct(id),
-    // Stok servisi yanıt vermezse ürün yine gösterilir, stokta yok olarak
-    getAvailableStock(id).catch((err) => {
+    // Stok servisi yanıt vermezse ürün yine gösterilir; stok bilinmiyor (null) diye işaretlenir, tükendi denmez
+    getAvailableStock(id).catch((err): number | null => {
       console.warn("Stok servisi yanıt vermedi:", err);
-      return 0;
+      return null;
     }),
     // Benzer ürünler sayfanın asıl içeriği değil: alınamazsa bölüm gösterilmez
     getProductsWithStock().catch(() => []),
@@ -92,27 +92,37 @@ function ProductDetailContent({ id }: { id: string }) {
 
   const { product, stockCount, related } = data;
   const category = categoryOf(product);
-  const stockState = stockStateOf(stockCount);
+  const stockState = stockCount === null ? "unknown" : stockStateOf(stockCount);
   const stockView = STOCK_VIEW[stockState];
   const discount = discountPercent(product);
+  // Boş bırakılan teknik bilgi satırı gösterilmez
+  const specs = [
+    { label: "Malzeme", value: product.material },
+    { label: "Ölçü", value: product.dimensions },
+    { label: "Renk", value: product.color },
+  ].filter((spec) => spec.value);
 
+  // Stok bilinmiyorsa sepete eklenebilecek adet 0 sayılır
+  const available = stockCount ?? 0;
   const inCart = getCartQuantity(product.id);
-  const remaining = stockCount - inCart;
-  const isAllInCart = stockState !== "out" && remaining <= 0;
+  const remaining = available - inCart;
+  const isAllInCart = (stockState === "in" || stockState === "low") && remaining <= 0;
   const canAdd = !isAdmin && remaining > 0;
 
   const handleAdd = () => {
-    addToCart(product, quantity, stockCount);
+    addToCart(product, quantity, available);
     setQuantity(1);
   };
 
   const addLabel = isAdmin
     ? "Yönetici hesabıyla sipariş verilemez"
-    : stockState === "out"
-      ? "Tükendi"
-      : isAllInCart
-        ? "Stoktaki tüm adetler sepetinde"
-        : "Sepete ekle";
+    : stockState === "unknown"
+      ? "Şu anda sipariş verilemiyor"
+      : stockState === "out"
+        ? "Tükendi"
+        : isAllInCart
+          ? "Stoktaki tüm adetler sepetinde"
+          : "Sepete ekle";
 
   return (
     <>
@@ -126,18 +136,18 @@ function ProductDetailContent({ id }: { id: string }) {
 
       <section className={`full-bleed ${styles.product}`}>
         <div className={styles.media}>
-          <Picture
-            src={product.imageUrl}
+          <ProductMedia
+            imageUrl={product.imageUrl}
+            spinFrames={product.spinFrames}
             alt={product.name}
-            width={960}
-            loading="eager"
             className={`${styles.picture} ${stockState === "out" ? styles.pictureOut : ""}`}
-          />
-          {discount !== null && stockState !== "out" && (
-            <Badge tone="accent" className={styles.mediaBadge}>
-              %{discount} indirim
-            </Badge>
-          )}
+          >
+            {discount !== null && stockState !== "out" && (
+              <Badge tone="accent" className={styles.mediaBadge}>
+                %{discount} indirim
+              </Badge>
+            )}
+          </ProductMedia>
         </div>
 
         <div className={styles.info}>
@@ -160,6 +170,17 @@ function ProductDetailContent({ id }: { id: string }) {
             {product.description || "Bu ürün için henüz bir açıklama girilmedi."}
           </p>
 
+          {specs.length > 0 && (
+            <dl className={styles.specs}>
+              {specs.map((spec) => (
+                <div key={spec.label} className={styles.spec}>
+                  <dt>{spec.label}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           <div className={styles.purchase}>
             <QuantityStepper value={quantity} max={Math.max(remaining, 1)} onChange={setQuantity} label={product.name} />
             <Button size="lg" variant="accent" className={styles.addButton} onClick={handleAdd} disabled={!canAdd}>
@@ -180,11 +201,6 @@ function ProductDetailContent({ id }: { id: string }) {
             </li>
           </ul>
         </div>
-      </section>
-
-      <section className={styles.details}>
-        <h2 className={styles.sectionTitle}>Parçanın ayrıntıları</h2>
-        <FeatureGrid />
       </section>
 
       {related.length > 0 && (
