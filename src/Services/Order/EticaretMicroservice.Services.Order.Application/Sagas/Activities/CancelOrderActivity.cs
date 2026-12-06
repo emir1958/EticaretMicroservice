@@ -1,4 +1,5 @@
 using EticaretMicroservice.Services.Order.Application.Interfaces;
+using EticaretMicroservice.Services.Order.Application.Metrics;
 using EticaretMicroservice.Shared.Events;
 using MassTransit;
 using Microsoft.Extensions.Logging;
@@ -70,6 +71,7 @@ public class CancelOrderActivity :
             return;
         }
 
+        OrderMetrics.RecordTerminal("Canceled", context.Saga.CreatedAt);
         await context.Publish(new OrderStatusChangedEvent
         {
             CorrelationId = context.Saga.CorrelationId,

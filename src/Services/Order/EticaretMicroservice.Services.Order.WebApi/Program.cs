@@ -90,7 +90,15 @@ builder.Services.AddSharedSwagger();
 
 builder.Services.AddSharedJwtAuthentication(builder.Configuration, signalRHubPath: "/orderhub");
 
-builder.Services.AddSignalR();
+var signalR = builder.Services.AddSignalR();
+
+// Birden fazla Order instance'ında bağlantılar farklı instance'lara düşebilir; backplane mesajı Redis üzerinden tüm instance'lara iletir
+var redisConn = builder.Configuration["Redis:ConnectionString"]
+    ?? builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrEmpty(redisConn))
+{
+    signalR.AddStackExchangeRedis(redisConn);
+}
 
 // Kaçan saga timeout'ları için emniyet ağı. Singleton olarak da kayıtlı: integration testler taramayı doğrudan tetikler.
 builder.Services.AddSingleton<OrderTimeoutSweeper>();

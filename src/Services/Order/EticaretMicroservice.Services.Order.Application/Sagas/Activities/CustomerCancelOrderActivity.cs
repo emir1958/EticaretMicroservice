@@ -1,4 +1,5 @@
 using EticaretMicroservice.Services.Order.Application.Interfaces;
+using EticaretMicroservice.Services.Order.Application.Metrics;
 using EticaretMicroservice.Services.Order.Domain.Enums;
 using EticaretMicroservice.Shared.Commands;
 using EticaretMicroservice.Shared.Events;
@@ -38,6 +39,7 @@ public class CustomerCancelOrderActivity : IStateMachineActivity<OrderState, Cus
             return;
         }
 
+        OrderMetrics.RecordTerminal("Canceled", context.Saga.CreatedAt);
         await context.Publish(new ReleaseStockCommand
         {
             CorrelationId = context.Saga.CorrelationId,

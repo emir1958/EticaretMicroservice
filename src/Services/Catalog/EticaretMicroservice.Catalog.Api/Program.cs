@@ -2,6 +2,7 @@
 using EticaretMicroservice.Catalog.Api.Services;
 using EticaretMicroservice.Catalog.Api.Settings;
 using EticaretMicroservice.Shared.Extensions;
+using Microsoft.Extensions.Caching.Hybrid;
 using HealthChecks.UI.Client;
 using MassTransit;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -63,7 +64,22 @@ builder.Services.AddSingleton<IDatabaseSettings>(sp =>
 builder.Services.AddSingleton<IMongoClient>(sp =>
     new MongoClient(sp.GetRequiredService<IDatabaseSettings>().ConnectionString));
 
-builder.Services.AddScoped<IProductService, ProductService>();
+// Önbellek: HybridCache bellekte (L1) tutar, Redis (L2) ise instance'lar arasında paylaşılan ikinci katmandır
+var redisConn = builder.Configuration["Redis:ConnectionString"]
+    ?? builder.Configuration.GetConnectionString("Redis")
+    ?? "localhost:6379";
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = redisConn;
+    // Testler aynı Redis'i paylaşır; her host kendi önek(instance name)'iyle izole olur
+    options.InstanceName = builder.Configuration["Redis:InstanceName"] ?? "catalog:";
+});
+builder.Services.AddHybridCache();
+
+builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<IProductService>(sp => new CachedProductService(
+    sp.GetRequiredService<ProductService>(),
+    sp.GetRequiredService<HybridCache>()));
 builder.Services.AddHostedService<CatalogIndexInitializer>();
 
 if (builder.Configuration.GetValue<bool>("Seed:SampleData"))

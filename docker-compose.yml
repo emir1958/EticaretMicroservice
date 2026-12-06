@@ -17,6 +17,41 @@
     networks:
       - microservice-network
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.149.0
+    volumes:
+      - ./infra/otel-collector/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml
+    ports:
+      - "8889:8889"
+    depends_on:
+      - aspire-dashboard
+    networks:
+      - microservice-network
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+    networks:
+      - microservice-network
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - microservice-network
+
   # 1️⃣ SQL Server Sunucusu
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -114,7 +149,7 @@
       - AdminSeed__Email=${ADMIN_SEED_EMAIL:-admin@eticaret.com}
       - AdminSeed__Password=${ADMIN_SEED_PASSWORD:?ADMIN_SEED_PASSWORD is required - see .env.example}
       - Seed__SampleData=${SEED_SAMPLE_DATA:-false}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true
       - OTEL_LOGS_EXPORTER=otlp
@@ -143,11 +178,12 @@
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Username=${RABBITMQ_USER:-guest}
       - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
+      - ConnectionStrings__Redis=redis:6379
       # Doğrulama anahtarı Identity'nin JWKS uç noktasından alınır; servislerde imzalama anahtarı yoktur
       - Jwt__MetadataAddress=http://identity.api:8080/.well-known/openid-configuration
       - Jwt__Issuer=${JWT_ISSUER:-EticaretIdentityServer}
       - Jwt__Audience=${JWT_AUDIENCE:-EticaretGateway}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true
       - OTEL_LOGS_EXPORTER=otlp # 🟢 Eklendi
@@ -155,6 +191,8 @@
       mongodb:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       aspire-dashboard:
         condition: service_started
@@ -179,7 +217,7 @@
       - Jwt__MetadataAddress=http://identity.api:8080/.well-known/openid-configuration
       - Jwt__Issuer=${JWT_ISSUER:-EticaretIdentityServer}
       - Jwt__Audience=${JWT_AUDIENCE:-EticaretGateway}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true
       - OTEL_LOGS_EXPORTER=otlp # 🟢 Eklendi
@@ -212,10 +250,11 @@
       - Jwt__Issuer=${JWT_ISSUER:-EticaretIdentityServer}
       - Jwt__Audience=${JWT_AUDIENCE:-EticaretGateway}
       - ServiceUrls__Catalog=http://catalog.api:8080
+      - ConnectionStrings__Redis=redis:6379
       - Seed__SampleData=${SEED_SAMPLE_DATA:-false}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-      - OTEL_EXPORTER_OTLP_INSECURE=true 
+      - OTEL_EXPORTER_OTLP_INSECURE=true
       - OTEL_SERVICE_NAME=order-service
       - OTEL_LOGS_EXPORTER=otlp # 🟢 Eklendi
       - DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2UNENCRYPTEDSUPPORT=1 
@@ -223,6 +262,8 @@
       sqlserver:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       aspire-dashboard:
         condition: service_started
@@ -247,7 +288,7 @@
       - Jwt__MetadataAddress=http://identity.api:8080/.well-known/openid-configuration
       - Jwt__Issuer=${JWT_ISSUER:-EticaretIdentityServer}
       - Jwt__Audience=${JWT_AUDIENCE:-EticaretGateway}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true 
       - OTEL_SERVICE_NAME=stock-service
@@ -277,7 +318,7 @@
       - RabbitMQ__Host=rabbitmq
       - RabbitMQ__Username=${RABBITMQ_USER:-guest}
       - RabbitMQ__Password=${RABBITMQ_PASS:-guest}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true # 🟢 Eksikti eklendi
       - OTEL_SERVICE_NAME=payment-service 
@@ -311,7 +352,7 @@
       - Jwt__MetadataAddress=http://identity.api:8080/.well-known/openid-configuration
       - Jwt__Issuer=${JWT_ISSUER:-EticaretIdentityServer}
       - Jwt__Audience=${JWT_AUDIENCE:-EticaretGateway}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
       - OTEL_EXPORTER_OTLP_INSECURE=true
       - OTEL_SERVICE_NAME=gateway-service

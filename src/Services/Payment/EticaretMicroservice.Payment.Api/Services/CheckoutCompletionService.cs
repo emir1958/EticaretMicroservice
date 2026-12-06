@@ -1,4 +1,5 @@
 using EticaretMicroservice.Payment.Api.Data;
+using EticaretMicroservice.Payment.Api.Metrics;
 using EticaretMicroservice.Payment.Api.Models;
 using EticaretMicroservice.Shared.Events;
 using MassTransit;
@@ -57,6 +58,7 @@ public class CheckoutCompletionService
         {
             payment.Status = PaymentStatus.Success;
 
+            PaymentMetrics.RecordSucceeded();
             await _publishEndpoint.Publish(new PaymentCompletedEvent
             {
                 CorrelationId = payment.CorrelationId,
@@ -72,6 +74,7 @@ public class CheckoutCompletionService
             payment.Status = PaymentStatus.Failed;
             payment.FailureReason = result.FailReason;
 
+            PaymentMetrics.RecordFailed();
             await _publishEndpoint.Publish(new PaymentFailedEvent
             {
                 CorrelationId = payment.CorrelationId,

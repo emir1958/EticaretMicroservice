@@ -22,11 +22,13 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
 
     private readonly string _connectionString;
     private readonly string _databaseName;
+    private readonly string _redisConnectionString;
 
-    public CatalogApi(string connectionString, string databaseName)
+    public CatalogApi(string connectionString, string databaseName, string redisConnectionString)
     {
         _connectionString = connectionString;
         _databaseName = databaseName;
+        _redisConnectionString = redisConnectionString;
         Database = new MongoClient(connectionString).GetDatabase(databaseName);
     }
 
@@ -42,6 +44,9 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
         builder.UseSetting("DatabaseSettings:ConnectionString", _connectionString);
         builder.UseSetting("DatabaseSettings:DatabaseName", _databaseName);
         builder.UseSetting("DatabaseSettings:ProductsCollectionName", CollectionName);
+        builder.UseSetting("Redis:ConnectionString", _redisConnectionString);
+        // Önbellek anahtarları test veritabanı adıyla ayrışır; paylaşılan Redis'te testler birbirinin önbelleğini görmez
+        builder.UseSetting("Redis:InstanceName", $"{_databaseName}:");
         builder.UseSetting("Seed:SampleData", "false");
         builder.UseSetting("Jwt:PublicKey", TestPublicKeyBase64);
         // Açık OTLP exporter her host kapanışında erişilemeyen collector'ı bekler (test başına saniyeler)

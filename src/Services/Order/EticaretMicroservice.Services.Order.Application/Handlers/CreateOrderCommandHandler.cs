@@ -2,6 +2,7 @@
 using MassTransit;
 using EticaretMicroservice.Services.Order.Application.Commands;
 using EticaretMicroservice.Services.Order.Application.Interfaces;
+using EticaretMicroservice.Services.Order.Application.Metrics;
 using EticaretMicroservice.Services.Order.Domain.ValueObjects;
 using EticaretMicroservice.Shared.Events;
 using EticaretMicroservice.Shared.Exceptions;
@@ -61,7 +62,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
         }
 
         // Sipariş ve OrderCreatedEvent (outbox) aynı transaction'da yazılır: ya ikisi birden kalıcı olur ya hiçbiri
-        return await _orderRepository.ExecuteInTransactionAsync(async () =>
+        var orderId = await _orderRepository.ExecuteInTransactionAsync(async () =>
         {
             // Event sipariş numarasını taşıdığı için önce kaydedilip IDENTITY değeri alınır
             var savedOrder = await _orderRepository.AddAsync(newOrder);
@@ -98,5 +99,8 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
 
             return savedOrder.Id;
         }, cancellationToken);
+
+        OrderMetrics.OrdersCreated.Add(1);
+        return orderId;
     }
 }

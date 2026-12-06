@@ -1,4 +1,5 @@
 using EticaretMicroservice.Services.Order.Application.Interfaces;
+using EticaretMicroservice.Services.Order.Application.Metrics;
 using EticaretMicroservice.Shared.Events;
 using MassTransit;
 using Microsoft.Extensions.Logging;
@@ -28,6 +29,7 @@ public class CompleteOrderActivity : IStateMachineActivity<OrderState, PaymentCo
 
         if (order.TrySetStatusToCompleted(paidAt))
         {
+            OrderMetrics.RecordTerminal("Completed", context.Saga.CreatedAt);
             await context.Publish(new OrderStatusChangedEvent
             {
                 CorrelationId = context.Saga.CorrelationId,

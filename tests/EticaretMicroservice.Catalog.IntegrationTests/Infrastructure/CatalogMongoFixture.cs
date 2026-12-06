@@ -1,20 +1,28 @@
 using Testcontainers.MongoDb;
+using Testcontainers.Redis;
 
 namespace EticaretMicroservice.Catalog.IntegrationTests.Infrastructure;
 
-// Tüm test sınıfları tek bir Mongo konteynerini paylaşır; her test kendi veritabanında çalışır (CreateApi).
-// docker-compose ile aynı sürüm: Türkçe collation gibi davranışlar sunucu sürümüne bağlıdır.
+// Tüm test sınıfları tek bir Mongo ve tek bir Redis konteynerini paylaşır; her test kendi veritabanında
+// ve kendi Redis önekinde çalışır (CreateApi). docker-compose ile aynı sürümler kullanılır.
 public sealed class CatalogMongoFixture : IAsyncLifetime
 {
     private readonly MongoDbContainer _container = new MongoDbBuilder("mongo:7.0").Build();
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7.2-alpine").Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
-    public CatalogApi CreateApi() => new(ConnectionString, $"CatalogDb_{Guid.NewGuid():N}");
+    public string RedisConnectionString => _redis.GetConnectionString();
 
-    public Task InitializeAsync() => _container.StartAsync();
+    public CatalogApi CreateApi() => new(ConnectionString, $"CatalogDb_{Guid.NewGuid():N}", RedisConnectionString);
 
-    public Task DisposeAsync() => _container.DisposeAsync().AsTask();
+    public Task InitializeAsync() => Task.WhenAll(_container.StartAsync(), _redis.StartAsync());
+
+    public async Task DisposeAsync()
+    {
+        await _container.DisposeAsync();
+        await _redis.DisposeAsync();
+    }
 }
 
 [CollectionDefinition(Name)]

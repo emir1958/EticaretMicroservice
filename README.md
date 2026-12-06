@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/emir1958/EticaretMicroservice/actions/workflows/ci.yml/badge.svg)](https://github.com/emir1958/EticaretMicroservice/actions/workflows/ci.yml)
 
+**Live demo:** https://frontend.proudsky-3908b795.northeurope.azurecontainerapps.io (payments are simulated)
+
 **English** | [Türkçe](README.tr.md)
 
-An e-commerce platform built as a set of .NET 8 microservices with a React + TypeScript storefront and admin panel.
+An e-commerce platform built as a set of .NET 10 microservices with a React + TypeScript storefront and admin panel.
 The core of the project is the order flow: a distributed transaction across the Order, Stock and Payment services,
 coordinated by a saga and kept consistent with the transactional outbox pattern, including timeouts, late payments
 and automatic refunds.
@@ -112,7 +114,7 @@ stateDiagram-v2
 
 | Area | Technologies |
 |---|---|
-| Backend | .NET 8, ASP.NET Core, EF Core 8, MassTransit 8, MediatR, FluentValidation, SignalR, YARP |
+| Backend | .NET 10, ASP.NET Core, EF Core 10, MassTransit 8, MediatR, FluentValidation, SignalR, YARP |
 | Data and messaging | SQL Server, MongoDB, Redis, RabbitMQ (delayed message exchange) |
 | Frontend | React 19, TypeScript, Vite, React Router, CSS Modules |
 | Testing | xUnit, FluentAssertions, Moq, Testcontainers, MassTransit test harness |
@@ -120,7 +122,7 @@ stateDiagram-v2
 
 ## Running locally
 
-**Requirements:** Docker, Node.js 24 (for the frontend), .NET 8 SDK (only to run the tests).
+**Requirements:** Docker, Node.js 24 (for the frontend), .NET 10 SDK (only to run the tests).
 
 ```bash
 # 1. Configuration: copy the template and fill in the passwords and the JWT key
@@ -164,15 +166,39 @@ dotnet test tests/EticaretMicroservice.Basket.IntegrationTests   # Redis
 
 Integration tests start SQL Server, MongoDB or Redis in a container (Testcontainers), so Docker must be running.
 
+Browser smoke test (Playwright, Chromium): start the backend stack with `docker compose up -d`, then run `npm run e2e` in `src/Clients/ecommerce-ui`. It checks the home page, product list and detail, and add-to-cart. CI runs it in the `e2e` job.
+
+### Load test (k6)
+
+`loadtests/k6/catalog.js` sends search and product-detail reads through the gateway (`localhost:5000`) at a fixed rate for 60 seconds. Run it from PowerShell with the stack up:
+
+```powershell
+docker run --rm -e RATE=100 -v "C:\path\to\EticaretMicroservices\loadtests\k6:/scripts" grafana/k6 run /scripts/catalog.js
+```
+
+Local results on Docker Desktop (not a cloud benchmark): at 100 req/s, p95 9.3 ms, 0 failed requests; at 400 req/s, p95 9.4 ms, 0 failed requests. The 400 req/s run did not find the throughput ceiling. The test covers catalog reads only; the order flow is not load-tested yet.
+
+### Catalog cache (HybridCache)
+
+Search, category and product-detail reads are cached with `HybridCache` (memory L1 + Redis L2). `loadtests/k6/catalog-search.js` at 200 req/s for 60 s, 20,027 products, 3 runs each, local Docker Desktop:
+
+| Scenario | p95 run 1 / 2 / 3 |
+|---|---|
+| Cache on | 10.1 / 52.4 / 71.4 ms |
+| Cache off | 246 / 1190 / 1200 ms |
+
+0% failed requests in both. Variance is high (n=3). Design and trade-offs: [ADR 0008](docs/adr/0008-katalog-onbellek.md).
+
 ## Known limitations
 
 These are deliberate trade-offs, documented rather than hidden:
-- **SignalR runs without a backplane**, which is fine for a single Order instance; scaling out requires Redis.
+- **SignalR Redis backplane is configured for Order** (`ConnectionStrings__Redis`). Verified with two SignalR hosts sharing Redis (a message sent from one host reached a client connected to the other; without Redis it did not). Not yet verified with two Order containers in docker compose.
 - **Catalog search scans the collection.** The substring regex cannot use an index; fine for a demo catalog, a large one needs Atlas Search or Elasticsearch. Stock lives in the Stock service, so the storefront cannot filter or rank by availability on the server.
-- **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and refunds (same-day cancel, falling back to an amount-based refund) have not been tested against the sandbox yet.
+- **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and the same-day cancel refund was tested end to end against the sandbox. The amount-based refund fallback has not been exercised yet.
 
 ## Documentation
 
 - [Frontend architecture](src/Clients/ecommerce-ui/ARCHITECTURE.md)
 - [Order saga: deployment order and risks](docs/order-saga/step4-deploy-risks.md)
 - [Order saga: error queue runbook](docs/order-saga/error-queue-runbook.md)
+- [Architecture decision records](docs/adr/README.md)

@@ -379,3 +379,7 @@ avenoxbeyin/
 HANDOFF.md
 skills-lock.json
 docs/tasarim-brief.md
+
+# Playwright çıktıları
+src/Clients/ecommerce-ui/playwright-report/
+src/Clients/ecommerce-ui/test-results/

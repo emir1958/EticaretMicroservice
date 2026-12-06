@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/emir1958/EticaretMicroservice/actions/workflows/ci.yml/badge.svg)](https://github.com/emir1958/EticaretMicroservice/actions/workflows/ci.yml)
 
+**Canlı demo:** https://frontend.proudsky-3908b795.northeurope.azurecontainerapps.io (ödemeler simüle edilir)
+
 [English](README.md) | **Türkçe**
 
-.NET 8 mikroservisleriyle geliştirilmiş, React + TypeScript mağaza ve yönetim paneline sahip bir e-ticaret platformu.
+.NET 10 mikroservisleriyle geliştirilmiş, React + TypeScript mağaza ve yönetim paneline sahip bir e-ticaret platformu.
 Projenin merkezinde sipariş akışı var: Order, Stock ve Payment servisleri arasında dağıtık bir işlem. Bu işlemi bir
 saga yönetiyor ve transactional outbox deseni tutarlı tutuyor; zaman aşımı, geç gelen ödeme ve otomatik iade de buna dahil.
 
@@ -113,7 +115,7 @@ stateDiagram-v2
 
 | Alan | Teknolojiler |
 |---|---|
-| Backend | .NET 8, ASP.NET Core, EF Core 8, MassTransit 8, MediatR, FluentValidation, SignalR, YARP |
+| Backend | .NET 10, ASP.NET Core, EF Core 10, MassTransit 8, MediatR, FluentValidation, SignalR, YARP |
 | Veri ve mesajlaşma | SQL Server, MongoDB, Redis, RabbitMQ (delayed message exchange) |
 | Frontend | React 19, TypeScript, Vite, React Router, CSS Modules |
 | Test | xUnit, FluentAssertions, Moq, Testcontainers, MassTransit test harness |
@@ -121,7 +123,7 @@ stateDiagram-v2
 
 ## Lokal çalıştırma
 
-**Gereksinimler:** Docker, Node.js 24 (frontend için), .NET 8 SDK (yalnızca testleri çalıştırmak için).
+**Gereksinimler:** Docker, Node.js 24 (frontend için), .NET 10 SDK (yalnızca testleri çalıştırmak için).
 
 ```bash
 # 1. Yapılandırma: şablonu kopyalayıp şifreleri ve JWT anahtarını doldurun
@@ -166,15 +168,39 @@ dotnet test tests/EticaretMicroservice.Basket.IntegrationTests   # Redis
 
 Entegrasyon testleri SQL Server, MongoDB veya Redis'i bir container'da (Testcontainers) başlattığı için Docker'ın çalışıyor olması gerekir.
 
+Tarayıcı smoke testi (Playwright, Chromium): `docker compose up -d` ile backend'leri başlatın, ardından `src/Clients/ecommerce-ui` içinde `npm run e2e` çalıştırın. Ana sayfa, ürün listesi ve detayı ile sepete ekleme akışını kontrol eder. CI bunu `e2e` job'ında çalıştırır.
+
+### Yük testi (k6)
+
+`loadtests/k6/catalog.js`, gateway'e (`localhost:5000`) arama ve ürün detayı isteklerini 60 saniye boyunca sabit hızda gönderir. Stack ayaktayken PowerShell'den çalıştırın:
+
+```powershell
+docker run --rm -e RATE=100 -v "C:\yol\EticaretMicroservices\loadtests\k6:/scripts" grafana/k6 run /scripts/catalog.js
+```
+
+Docker Desktop üzerinde yerel sonuçlar (bulut ölçümü değil): 100 istek/sn'de p95 9,3 ms, 0 başarısız istek; 400 istek/sn'de p95 9,4 ms, 0 başarısız istek. 400 istek/sn testinde verim tavanı bulunamadı. Test yalnızca katalog okumalarını kapsar; sipariş akışı henüz yük testinden geçmedi.
+
+### Katalog önbelleği (HybridCache)
+
+Arama, kategori ve ürün detayı okumaları `HybridCache` ile önbelleğe alınır (bellek L1 + Redis L2). `loadtests/k6/catalog-search.js`, 200 istek/sn, 60 saniye, 20.027 ürün, her senaryo 3 koşu, Docker Desktop üzerinde yerel:
+
+| Senaryo | p95 1. / 2. / 3. koşu |
+|---|---|
+| Önbellek açık | 10,1 / 52,4 / 71,4 ms |
+| Önbellek kapalı | 246 / 1190 / 1200 ms |
+
+İki senaryoda da başarısız istek %0. Varyans yüksek (n=3). Tasarım ve ödünler: [ADR 0008](docs/adr/0008-katalog-onbellek.md).
+
 ## Bilinen sınırlar
 
 Bunlar bilinçli olarak verilmiş ödünler; gizlenmek yerine belgelendi:
-- **SignalR backplane olmadan çalışıyor.** Tek bir Order instance'ı için sorun değil; yatay ölçeklemede Redis backplane gerekir.
+- **SignalR Redis backplane Order için yapılandırıldı** (`ConnectionStrings__Redis`). Redis paylaşan iki SignalR host'uyla doğrulandı (bir host'tan gönderilen mesaj diğer host'a bağlı istemciye ulaştı; Redis yokken ulaşmadı). Docker compose'ta iki Order konteyneriyle henüz doğrulanmadı.
 - **Katalog araması koleksiyonu tarıyor.** Alt dize regex'i index kullanamıyor; demo katalog için yeterli, büyük katalogda Atlas Search veya Elasticsearch gerekir. Stok Stock servisinde olduğundan mağaza, stok durumuna göre sunucuda filtreleme/sıralama yapamıyor.
-- **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; iade (aynı gün iptal, olmazsa tutar bazlı iade) sandbox'ta henüz denenmedi.
+- **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; aynı gün iptal ile iade sandbox'ta uçtan uca denendi. Tutar bazlı iade yedeği henüz denenmedi.
 
 ## Dokümantasyon
 
 - [Frontend mimarisi](src/Clients/ecommerce-ui/ARCHITECTURE.md)
 - [Order saga: deploy sırası ve riskler](docs/order-saga/step4-deploy-risks.md)
 - [Order saga: hata kuyruğu runbook'u](docs/order-saga/error-queue-runbook.md)
+- [Mimari karar kayıtları (ADR)](docs/adr/README.md)
