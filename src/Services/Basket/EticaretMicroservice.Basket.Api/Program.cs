@@ -3,6 +3,7 @@ using EticaretMicroservice.Basket.Api.Services;
 using EticaretMicroservice.Shared.Extensions;
 using HealthChecks.UI.Client;
 using MassTransit;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using OpenTelemetry.Logs;
 
@@ -29,6 +30,21 @@ builder.Services.AddStackExchangeRedisCache(options =>
 });
 
 builder.Services.AddScoped<IBasketService, BasketService>();
+
+// Sepet okunurken ürün fiyatları katalogdan tazelenir; Catalog'a erişim, zaman aşımı ve retry politikası burada tanımlanır
+var catalogUrl = builder.Configuration["ServiceUrls:Catalog"] ?? "http://catalog.api:8080";
+
+builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(client =>
+{
+    client.BaseAddress = new Uri(catalogUrl);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+})
+.AddStandardResilienceHandler(options =>
+{
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
+    options.Retry.MaxRetryAttempts = 1;
+});
 
 var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
 var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
