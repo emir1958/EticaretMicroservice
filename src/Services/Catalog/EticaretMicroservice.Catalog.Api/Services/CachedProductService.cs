@@ -37,6 +37,10 @@ public sealed class CachedProductService(IProductService inner, HybridCache cach
             [CatalogTag],
             cancellationToken).AsTask();
 
+    // Sepet tazelemesi her çağrıda güncel fiyat ister; bu yüzden önbelleğe alınmaz
+    public Task<IReadOnlyList<Product>> GetByIdsAsync(string[] ids, CancellationToken cancellationToken) =>
+        inner.GetByIdsAsync(ids, cancellationToken);
+
     public Task<Product?> GetByIdAsync(string id) =>
         cache.GetOrCreateAsync(
             $"product:{id}",

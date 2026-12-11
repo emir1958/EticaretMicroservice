@@ -17,6 +17,8 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
         private readonly IProductService _productService;
         private readonly IPublishEndpoint _publishEndpoint;
 
+        private const int MaxIdsPerRequest = 100;
+
         public ProductsController(IProductService productService, IPublishEndpoint publishEndpoint)
         {
             _productService = productService;
@@ -60,6 +62,23 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
                 return NotFound(new { Message = "Ürün bulunamadı." });
 
             return Ok(product);
+        }
+
+        // Sepet tazelemesi için: ?ids=a,b,c. Bulunmayan (silinmiş) id'ler sonuçta yer almaz; ObjectId olmayanlar atlanır
+        [HttpGet("by-ids")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetByIds([FromQuery] string ids, CancellationToken cancellationToken)
+        {
+            var requested = (ids ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(id => ObjectId.TryParse(id, out _))
+                .Distinct()
+                .ToArray();
+
+            if (requested.Length > MaxIdsPerRequest)
+                return BadRequest(new { Message = $"Bir istekte en fazla {MaxIdsPerRequest} ürün istenebilir." });
+
+            return Ok(await _productService.GetByIdsAsync(requested, cancellationToken));
         }
 
         [HttpPost]

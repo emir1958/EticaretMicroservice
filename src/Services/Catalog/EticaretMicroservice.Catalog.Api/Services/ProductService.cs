@@ -111,6 +111,11 @@ namespace EticaretMicroservice.Catalog.Api.Services
         {
             return await _productCollection.Find(p => p.Id == id).FirstOrDefaultAsync();
         }
+        public async Task<IReadOnlyList<Product>> GetByIdsAsync(string[] ids, CancellationToken cancellationToken)
+        {
+            return await _productCollection.Find(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+        }
+
         public async Task<bool> UpdateAsync(Product product)
         {
             ProductSearchFields.Apply(product);
