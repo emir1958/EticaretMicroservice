@@ -225,4 +225,63 @@ public class CreateOrderIntegrationTests
         var dbContext = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
         (await dbContext.Orders.AnyAsync(o => o.BuyerId == buyerId)).Should().BeFalse();
     }
+
+    [Fact]
+    public async Task CreateOrder_WithSeededCoupon_ShouldSaveDiscountAndCountRedemption()
+    {
+        var productId = "coupon-product-001";
+        var buyerId = "integration-buyer-coupon";
+
+        _factory.CatalogRepoMock
+            .Setup(x => x.GetProductByIdAsync(productId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogProductDto(productId, "Kuponlu Ürün", "Açıklama", 500m));
+
+        // Migration ile eklenen HOSGELDIN10 kuponu (%10). Sayaç farkı ölçülür: test veritabanı paylaşılır
+        int UsedCountOf(OrderDbContext db) => db.Coupons.AsNoTracking().Single(c => c.Code == "HOSGELDIN10").UsedCount;
+
+        int usedBefore;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            usedBefore = UsedCountOf(scope.ServiceProvider.GetRequiredService<OrderDbContext>());
+        }
+
+        var command = new CreateOrderCommand
+        {
+            Address = new AddressDto
+            {
+                ContactName = "Test Alıcı",
+                City = "İstanbul",
+                District = "Kadıköy",
+                Street = "Bağdat Cad.",
+                ZipCode = "34728",
+                Line = "Daire: 10"
+            },
+            CouponCode = " hosgeldin10 ",
+            OrderItems = new List<OrderItemDto>
+            {
+                new() { ProductId = productId, ProductName = "Kuponlu Ürün", Price = 500m, Quantity = 1 }
+            }
+        };
+
+        var requestMessage = new HttpRequestMessage(HttpMethod.Post, "/api/orders") { Content = JsonContent.Create(command) };
+        requestMessage.Headers.Add(TestAuthHandler.UserIdHeader, buyerId);
+        requestMessage.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+
+        var response = await _client.SendAsync(requestMessage);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var dbContext = verifyScope.ServiceProvider.GetRequiredService<OrderDbContext>();
+
+        var orderInDb = await dbContext.Orders
+            .Include(o => o.OrderItems)
+            .FirstAsync(o => o.BuyerId == buyerId);
+
+        // %10 indirim: 500 TL → 450 TL, indirim kaleme yazılır ve sayaç tam bir artar
+        orderInDb.CouponCode.Should().Be("HOSGELDIN10");
+        orderInDb.OrderItems.Single().DiscountAmount.Should().Be(50m);
+        orderInDb.GetTotalPrice.Should().Be(450m);
+        UsedCountOf(dbContext).Should().Be(usedBefore + 1);
+    }
 }

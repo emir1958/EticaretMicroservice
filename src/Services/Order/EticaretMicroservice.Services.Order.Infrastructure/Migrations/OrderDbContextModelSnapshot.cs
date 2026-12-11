@@ -18,7 +18,7 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("ordering")
-                .HasAnnotation("ProductVersion", "8.0.29")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -66,6 +66,65 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
                     b.ToTable("OrderStates", "ordering");
                 });
 
+            modelBuilder.Entity("EticaretMicroservice.Services.Order.Domain.Entities.Coupon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsageLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Coupons", "ordering");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "HOSGELDIN10",
+                            ExpiresAt = new DateTime(2030, 12, 31, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Type = 1,
+                            UsageLimit = 1000,
+                            UsedCount = 0,
+                            Value = 10m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "SEPET100",
+                            ExpiresAt = new DateTime(2030, 12, 31, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Type = 2,
+                            UsageLimit = 100,
+                            UsedCount = 0,
+                            Value = 100m
+                        });
+                });
+
             modelBuilder.Entity("EticaretMicroservice.Services.Order.Domain.Entities.IdempotentRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -108,6 +167,10 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
 
                     b.Property<Guid>("CorrelationId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
@@ -179,6 +242,10 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("OrderId")
                         .HasColumnType("int");

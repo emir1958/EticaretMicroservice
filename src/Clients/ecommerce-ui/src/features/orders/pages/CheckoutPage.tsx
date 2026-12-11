@@ -21,6 +21,7 @@ import type { Address } from "../types";
 import Alert from "../../../shared/components/Alert";
 import Button, { ButtonLink } from "../../../shared/components/Button";
 import EmptyState from "../../../shared/components/EmptyState";
+import FormField from "../../../shared/components/FormField";
 import Picture from "../../../shared/components/Picture";
 import { formatPrice } from "../../../shared/utils/format";
 import styles from "./CheckoutPage.module.css";
@@ -52,6 +53,7 @@ export default function CheckoutPage() {
   const { orderStatus, paymentPage } = useOrderHub();
 
   const [address, setAddress] = useState(EMPTY_ADDRESS);
+  const [couponCode, setCouponCode] = useState("");
 
   const idempotencyKeyRef = useRef(crypto.randomUUID());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,7 +108,10 @@ export default function CheckoutPage() {
 
     // Alıcı gönderilmez: backend kullanıcıyı token'dan alır, istemcinin beyanına güvenmez.
     try {
-      const orderId = await createOrder({ address: trimAddress(address), items: cart }, idempotencyKeyRef.current);
+      const orderId = await createOrder(
+        { address: trimAddress(address), items: cart, couponCode: couponCode.trim() },
+        idempotencyKeyRef.current,
+      );
       setCreatedOrderId(orderId);
     } catch (err) {
       console.error("Sipariş oluşturma hatası:", err);
@@ -224,6 +229,16 @@ export default function CheckoutPage() {
             <span>Kargo</span>
             <span>Ücretsiz</span>
           </div>
+          <FormField
+            className={styles.field}
+            label="İndirim kodu"
+            maxLength={50}
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value)}
+            hint="İndirim, ödeme sayfasında düşülmüş tutar olarak görünür"
+            autoComplete="off"
+          />
+
           <div className={styles.totalRow}>
             <span>Ödenecek tutar</span>
             <span className={styles.totalAmount}>{formatPrice(totalAmount)}</span>

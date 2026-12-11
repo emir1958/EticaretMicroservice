@@ -3,6 +3,7 @@ using MassTransit;
 using EticaretMicroservice.Services.Order.Application.Commands;
 using EticaretMicroservice.Services.Order.Application.Interfaces;
 using EticaretMicroservice.Services.Order.Application.Metrics;
+using EticaretMicroservice.Services.Order.Domain.Entities;
 using EticaretMicroservice.Services.Order.Domain.ValueObjects;
 using EticaretMicroservice.Shared.Events;
 using EticaretMicroservice.Shared.Exceptions;
@@ -14,15 +15,18 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
     private readonly IOrderRepository _orderRepository;
     private readonly IPublishEndpoint _publishEndpoint;
     private readonly ICatalogRepository _catalogRepository;
+    private readonly ICouponRepository _couponRepository;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
         IPublishEndpoint publishEndpoint,
-        ICatalogRepository catalogRepository)
+        ICatalogRepository catalogRepository,
+        ICouponRepository couponRepository)
     {
         _orderRepository = orderRepository;
         _publishEndpoint = publishEndpoint;
         _catalogRepository = catalogRepository;
+        _couponRepository = couponRepository;
     }
 
     public async Task<int> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -61,9 +65,36 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
             );
         }
 
+        // Kupon doğrulaması sunucuda yapılır; indirim kalemlere dağıtılır. Kullanım sayacı transaction içinde artırılır.
+        var couponCode = request.CouponCode?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrEmpty(couponCode))
+        {
+            var coupon = await _couponRepository.GetByCodeAsync(couponCode, cancellationToken)
+                ?? throw new BusinessRuleException("Kupon kodu geçersiz.");
+
+            if (!coupon.IsUsable(DateTime.UtcNow))
+            {
+                throw new BusinessRuleException("Kuponun süresi dolmuş ya da kullanım limiti dolmuş.");
+            }
+
+            var discount = coupon.CalculateDiscount(newOrder.Subtotal);
+            if (discount >= newOrder.Subtotal)
+            {
+                throw new BusinessRuleException("Bu kupon sipariş tutarını sıfırlayacağı için kullanılamaz.");
+            }
+
+            newOrder.ApplyCoupon(couponCode, discount);
+        }
+
         // Sipariş ve OrderCreatedEvent (outbox) aynı transaction'da yazılır: ya ikisi birden kalıcı olur ya hiçbiri
         var orderId = await _orderRepository.ExecuteInTransactionAsync(async () =>
         {
+            // Limit kontrolü ile sayaç artışı tek UPDATE'te yapılır; siparişle birlikte geri alınır
+            if (couponCode != null && !await _couponRepository.TryRedeemAsync(couponCode, DateTime.UtcNow, cancellationToken))
+            {
+                throw new BusinessRuleException("Kuponun süresi dolmuş ya da kullanım limiti dolmuş.");
+            }
+
             // Event sipariş numarasını taşıdığı için önce kaydedilip IDENTITY değeri alınır
             var savedOrder = await _orderRepository.AddAsync(newOrder);
             await _orderRepository.SaveChangesAsync(cancellationToken);
@@ -78,7 +109,8 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
                     ProductId = x.ProductId,
                     ProductName = x.ProductName,
                     Price = x.Price,
-                    Quantity = x.Quantity
+                    Quantity = x.Quantity,
+                    DiscountAmount = x.DiscountAmount
                 }).ToList(),
                 BuyerEmail = request.BuyerEmail,
                 ShippingAddress = new AddressMessage

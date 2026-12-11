@@ -66,7 +66,7 @@ public class OrderReportRepository : IOrderReportRepository
                 o.Address.ContactName,
                 o.CreatedDate,
                 ItemCount = o.OrderItems.Sum(i => i.Quantity),
-                TotalPrice = o.OrderItems.Sum(i => i.Price * i.Quantity),
+                TotalPrice = o.OrderItems.Sum(i => i.Price * i.Quantity - i.DiscountAmount),
                 o.OrderStatus,
                 o.PaymentStatus,
                 o.FulfillmentStatus
@@ -95,7 +95,7 @@ public class OrderReportRepository : IOrderReportRepository
 
         // Ciro ve satılan adet yalnızca tamamlanan siparişlerden gelir: iptal edilenlerin ödemesi ya alınmadı ya iade edildi
         var completedItems = period.Where(o => o.OrderStatus == OrderStatus.Tamamlandı).SelectMany(o => o.OrderItems);
-        var revenue = await completedItems.SumAsync(i => i.Price * i.Quantity, cancellationToken);
+        var revenue = await completedItems.SumAsync(i => i.Price * i.Quantity - i.DiscountAmount, cancellationToken);
         var itemsSold = await completedItems.SumAsync(i => i.Quantity, cancellationToken);
 
         var completed = CountOf(OrderStatus.Tamamlandı);
@@ -130,7 +130,7 @@ public class OrderReportRepository : IOrderReportRepository
             .SelectMany(o => o.OrderItems, (o, i) => new
             {
                 Day = EF.Functions.DateDiffMinute(fromUtc, o.CreatedDate) / MinutesPerDay,
-                Amount = i.Price * i.Quantity
+                Amount = i.Price * i.Quantity - i.DiscountAmount
             })
             .GroupBy(x => x.Day)
             .Select(g => new { Day = g.Key, Revenue = g.Sum(x => x.Amount) })
@@ -160,7 +160,7 @@ public class OrderReportRepository : IOrderReportRepository
                 ProductId = g.Key,
                 Name = g.Max(i => i.ProductName),
                 Quantity = g.Sum(i => i.Quantity),
-                Revenue = g.Sum(i => i.Price * i.Quantity)
+                Revenue = g.Sum(i => i.Price * i.Quantity - i.DiscountAmount)
             })
             .OrderByDescending(p => p.Revenue)
             .ThenBy(p => p.ProductId)
@@ -180,7 +180,7 @@ public class OrderReportRepository : IOrderReportRepository
         // (SQL, SUM içinde alt sorgu toplamayı kabul etmez)
         var spent = await orders
             .Where(o => o.OrderStatus == OrderStatus.Tamamlandı)
-            .SelectMany(o => o.OrderItems, (o, i) => new { o.BuyerId, Amount = i.Price * i.Quantity })
+            .SelectMany(o => o.OrderItems, (o, i) => new { o.BuyerId, Amount = i.Price * i.Quantity - i.DiscountAmount })
             .GroupBy(x => x.BuyerId)
             .Select(g => new { BuyerId = g.Key, Total = g.Sum(x => x.Amount) })
             .ToDictionaryAsync(x => x.BuyerId, x => x.Total, cancellationToken);
@@ -215,7 +215,7 @@ public class OrderReportRepository : IOrderReportRepository
 
         var buyerCount = await completedPerBuyer.CountAsync(cancellationToken);
         var repeatBuyerCount = await completedPerBuyer.CountAsync(count => count > 1, cancellationToken);
-        var totalSpent = await completed.SelectMany(o => o.OrderItems).SumAsync(i => i.Price * i.Quantity, cancellationToken);
+        var totalSpent = await completed.SelectMany(o => o.OrderItems).SumAsync(i => i.Price * i.Quantity - i.DiscountAmount, cancellationToken);
 
         return new CustomerSummaryDto(buyerCount, repeatBuyerCount, totalSpent);
     }

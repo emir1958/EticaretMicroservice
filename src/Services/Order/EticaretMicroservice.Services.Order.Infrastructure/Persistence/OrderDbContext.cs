@@ -1,4 +1,5 @@
 ﻿using EticaretMicroservice.Services.Order.Domain.Entities;
+using EticaretMicroservice.Services.Order.Domain.Enums;
 using MassTransit;
 using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,7 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Persistence
         public DbSet<Domain.Entities.Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<IdempotentRequest> IdempotentRequests { get; set; }
+        public DbSet<Coupon> Coupons { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -26,6 +28,7 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Persistence
                 b.ToTable("Orders");
                 b.HasKey(o => o.Id);
                 b.Property(o => o.RowVersion).IsRowVersion();
+                b.Property(o => o.CouponCode).HasMaxLength(50);
 
                 // Kullanıcının sipariş geçmişi ve timeout taraması için
                 b.HasIndex(o => new { o.BuyerId, o.CreatedDate });
@@ -72,6 +75,21 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Persistence
                 b.ToTable("OrderItems");
                 b.HasKey(i => i.Id);
                 b.Property(i => i.Price).HasPrecision(18, 2);
+                b.Property(i => i.DiscountAmount).HasPrecision(18, 2);
+            });
+
+            modelBuilder.Entity<Coupon>(b =>
+            {
+                b.ToTable("Coupons");
+                b.HasKey(c => c.Id);
+                b.Property(c => c.Code).HasMaxLength(50).IsRequired();
+                b.HasIndex(c => c.Code).IsUnique();
+                b.Property(c => c.Value).HasPrecision(18, 2);
+
+                // Admin kupon ekranı yok: örnek kuponlar migration ile eklenir
+                b.HasData(
+                    new { Id = 1, Code = "HOSGELDIN10", Type = CouponType.Percent, Value = 10m, ExpiresAt = new DateTime(2030, 12, 31, 0, 0, 0, DateTimeKind.Utc), UsageLimit = 1000, UsedCount = 0 },
+                    new { Id = 2, Code = "SEPET100", Type = CouponType.FixedAmount, Value = 100m, ExpiresAt = new DateTime(2030, 12, 31, 0, 0, 0, DateTimeKind.Utc), UsageLimit = 100, UsedCount = 0 });
             });
 
             base.OnModelCreating(modelBuilder);

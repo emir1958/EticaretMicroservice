@@ -20,6 +20,7 @@ namespace EticaretMicroservice.Services.Order.Domain.Entities
         public PaymentStatus PaymentStatus { get; private set; } = PaymentStatus.Alinmadi;
         public DateTime? RefundedAt { get; private set; }
         public FulfillmentStatus FulfillmentStatus { get; private set; } = FulfillmentStatus.Baslamadi;
+        public string? CouponCode { get; private set; }
 
         // Müşteri, sipariş kargoya verilene kadar iptal edebilir
         public bool CanBeCanceledByCustomer =>
@@ -60,8 +61,34 @@ namespace EticaretMicroservice.Services.Order.Domain.Entities
             }
         }
 
-        // Toplam Tutarlık Hesaplama
-        public decimal GetTotalPrice => _orderItems.Sum(x => x.Price * x.Quantity);
+        public decimal Subtotal => _orderItems.Sum(x => x.Price * x.Quantity);
+
+        // Ödenecek tutar: kupon indirimi düşülmüş kalem toplamları
+        public decimal GetTotalPrice => _orderItems.Sum(x => x.LineTotal);
+
+        // İndirimi kalemlere oransal dağıtır; yuvarlama farkı son kaleme yazılır ki toplam tam eşleşsin
+        public void ApplyCoupon(string couponCode, decimal discountAmount)
+        {
+            var subtotal = Subtotal;
+            if (discountAmount <= 0 || discountAmount >= subtotal)
+            {
+                throw new ArgumentOutOfRangeException(nameof(discountAmount), "İndirim sepet tutarından küçük ve sıfırdan büyük olmalıdır.");
+            }
+
+            CouponCode = couponCode;
+            var remaining = discountAmount;
+
+            for (var i = 0; i < _orderItems.Count; i++)
+            {
+                var item = _orderItems[i];
+                var share = i == _orderItems.Count - 1
+                    ? remaining
+                    : Math.Round(discountAmount * (item.Price * item.Quantity) / subtotal, 2, MidpointRounding.AwayFromZero);
+
+                item.SetDiscount(share);
+                remaining -= share;
+            }
+        }
 
         public bool TrySetStatusToCanceled(DateTime canceledAt, string? note = null)
         {

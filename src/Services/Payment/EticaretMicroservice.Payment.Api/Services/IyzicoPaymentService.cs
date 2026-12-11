@@ -80,7 +80,7 @@ public class IyzicoPaymentService : IPaymentService
                 Name = item.ProductName,
                 Category1 = "Genel",
                 ItemType = BasketItemType.PHYSICAL.ToString(),
-                Price = FormatPrice(item.Price * item.Quantity)
+                Price = FormatPrice(item.Price * item.Quantity - item.DiscountAmount)
             }).ToList()
         }, _client);
 

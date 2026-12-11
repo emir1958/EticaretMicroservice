@@ -55,7 +55,7 @@ public class OrderCreatedEventConsumer : IConsumer<OrderCreatedEvent>
                     CorrelationId = message.CorrelationId,
                     OrderId = message.OrderId,
                     BuyerId = message.BuyerId,
-                    TotalPrice = message.OrderItems.Sum(x => x.Price * x.Quantity),
+                    TotalPrice = message.OrderItems.Sum(x => x.Price * x.Quantity - x.DiscountAmount),
                     OrderItems = message.OrderItems,
                     BuyerEmail = message.BuyerEmail,
                     ShippingAddress = message.ShippingAddress

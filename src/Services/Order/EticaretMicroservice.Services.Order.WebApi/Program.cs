@@ -30,6 +30,7 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 });
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ICouponRepository, CouponRepository>();
 builder.Services.AddScoped<IOrderReportRepository, OrderReportRepository>();
 builder.Services.AddScoped<IOrderNotifier, SignalROrderNotifier>();
 

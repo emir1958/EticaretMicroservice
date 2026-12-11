@@ -20,6 +20,8 @@ namespace EticaretMicroservice.Shared.Events
         public string ProductName { get; init; } = string.Empty;
         public int Quantity { get; init; }
         public decimal Price { get; init; }
+        // Kupon indirimi (kalem başına); eski mesajlarda yoksa 0 kabul edilir
+        public decimal DiscountAmount { get; init; }
     }
 
     public record AddressMessage

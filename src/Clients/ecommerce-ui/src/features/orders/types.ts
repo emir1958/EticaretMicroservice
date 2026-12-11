@@ -60,6 +60,7 @@ export interface Order {
 export interface NewOrder {
   address: Address;
   items: CartItem[];
+  couponCode?: string;
 }
 
 // Admin sipariş listesi satırı: tam sipariş değil, listede gösterilenler (kalemler ve adres özetlenmiştir)

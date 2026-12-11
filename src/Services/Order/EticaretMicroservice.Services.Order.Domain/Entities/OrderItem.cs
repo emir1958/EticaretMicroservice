@@ -8,6 +8,11 @@
         public decimal Price { get; private set; }
         public int Quantity { get; private set; }
 
+        // Kupon indirimi kalem bazında tutulur: raporlar ve ödeme tutarı aynı kalem değerlerinden hesaplanır
+        public decimal DiscountAmount { get; private set; }
+
+        public decimal LineTotal => Price * Quantity - DiscountAmount;
+
         // Entity Framework Core için parametresiz constructor
         private OrderItem() { }
 
@@ -17,6 +22,11 @@
             ProductName = productName;
             Price = price;
             Quantity = quantity;
+        }
+
+        public void SetDiscount(decimal amount)
+        {
+            DiscountAmount = amount;
         }
 
         // Fiyat veya Adet güncelleme gibi domain logic'ler buraya yazılır
