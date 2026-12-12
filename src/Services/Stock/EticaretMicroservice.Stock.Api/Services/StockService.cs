@@ -1,6 +1,7 @@
 ﻿using EticaretMicroservice.Shared.Events;
 using EticaretMicroservice.Stock.Api.Data;
 using EticaretMicroservice.Stock.Api.Models;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace EticaretMicroservice.Stock.Api.Services;
@@ -24,11 +25,13 @@ public interface IStockService
 public class StockService : IStockService
 {
     private readonly StockDbContext _context;
+    private readonly IPublishEndpoint _publishEndpoint;
     private readonly ILogger<StockService> _logger;
 
-    public StockService(StockDbContext context, ILogger<StockService> logger)
+    public StockService(StockDbContext context, IPublishEndpoint publishEndpoint, ILogger<StockService> logger)
     {
         _context = context;
+        _publishEndpoint = publishEndpoint;
         _logger = logger;
     }
 
@@ -53,7 +56,8 @@ public class StockService : IStockService
                 .Where(s => s.ProductId == line.ProductId && s.AvailableStock >= line.Quantity)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.AvailableStock, x => x.AvailableStock - line.Quantity)
-                    .SetProperty(x => x.ReservedStock, x => x.ReservedStock + line.Quantity),
+                    .SetProperty(x => x.ReservedStock, x => x.ReservedStock + line.Quantity)
+                    .SetProperty(x => x.Version, x => x.Version + 1),
                     cancellationToken);
 
             if (affectedRows == 0)
@@ -74,6 +78,7 @@ public class StockService : IStockService
         }
 
         AddReservations(orderId, lines, StockReservationStatus.Reserved);
+        await PublishStockChangedAsync(lines.Select(l => l.ProductId), cancellationToken);
 
         _logger.LogInformation("OrderId: {OrderId} için {Count} kalem stok rezerve edildi.", orderId, lines.Count);
         return ReservationResult.Reserved;
@@ -106,6 +111,7 @@ public class StockService : IStockService
             reservation.UpdatedAt = DateTime.UtcNow;
         }
 
+        await PublishStockChangedAsync(reservations.Select(r => r.ProductId), cancellationToken);
         return reservations.Count;
     }
 
@@ -125,6 +131,7 @@ public class StockService : IStockService
             reservation.UpdatedAt = DateTime.UtcNow;
         }
 
+        await PublishStockChangedAsync(reservations.Select(r => r.ProductId), cancellationToken);
         return reservations.Count;
     }
 
@@ -141,6 +148,7 @@ public class StockService : IStockService
         };
 
         await _context.ProductStocks.AddAsync(newStock);
+        await _publishEndpoint.Publish(new StockChangedEvent { ProductId = productId, AvailableStock = initialStock, Version = newStock.Version });
         await _context.SaveChangesAsync();
         return true;
     }
@@ -166,8 +174,33 @@ public class StockService : IStockService
             .Where(s => s.ProductId == productId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.AvailableStock, x => x.AvailableStock + availableDelta)
-                .SetProperty(x => x.ReservedStock, x => x.ReservedStock + reservedDelta),
+                .SetProperty(x => x.ReservedStock, x => x.ReservedStock + reservedDelta)
+                .SetProperty(x => x.Version, x => x.Version + 1),
                 cancellationToken);
+
+    // Son değer ve sürüm, güncellemeyle aynı transaction'da okunur (satır kilidi tutulduğu için başka yazar araya giremez);
+    // mesaj outbox'a yazıldığı için stok değişikliğiyle birlikte commit olur ya da hiç yayınlanmaz.
+    private async Task PublishStockChangedAsync(IEnumerable<string> productIds, CancellationToken cancellationToken)
+    {
+        var ids = productIds.Distinct().ToList();
+        if (ids.Count == 0) return;
+
+        var rows = await _context.ProductStocks
+            .AsNoTracking()
+            .Where(s => ids.Contains(s.ProductId))
+            .Select(s => new { s.ProductId, s.AvailableStock, s.Version })
+            .ToListAsync(cancellationToken);
+
+        foreach (var row in rows)
+        {
+            await _publishEndpoint.Publish(new StockChangedEvent
+            {
+                ProductId = row.ProductId,
+                AvailableStock = row.AvailableStock,
+                Version = row.Version
+            }, cancellationToken);
+        }
+    }
 
     private void AddReservations(int orderId, IEnumerable<StockLine> lines, StockReservationStatus status)
     {

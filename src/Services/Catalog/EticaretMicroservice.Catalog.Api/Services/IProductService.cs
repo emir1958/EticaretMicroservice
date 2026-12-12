@@ -14,5 +14,9 @@ namespace EticaretMicroservice.Catalog.Api.Services
         Task<Product> CreateAsync(Product product);
         Task<bool> UpdateAsync(Product product); 
         Task<bool> DeleteAsync(string id);
+
+        // Stock'tan gelen stok bilgisini okuma kopyasına yazar; yalnızca daha yeni sürümü uygular.
+        // Ürünün mağazada görünürlüğü (stokta var/yok) değiştiyse true döner
+        Task<bool> ApplyStockAsync(string productId, int availableStock, long version, CancellationToken cancellationToken);
     }
 }

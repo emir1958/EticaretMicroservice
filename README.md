@@ -29,7 +29,7 @@ flowchart LR
     ORD <--> MQ{{"RabbitMQ<br/>MassTransit"}}
     STK <--> MQ
     PAY["Payment"] <--> MQ
-    CAT -->|ProductCreated / StockUpdated| MQ
+    CAT <-->|ProductCreated / StockChanged| MQ
 
     ID --- SQL1[("SQL Server")]
     ORD --- SQL2[("SQL Server")]
@@ -43,7 +43,7 @@ flowchart LR
 |---|---|---|
 | **Gateway** | Single entry point (YARP), rate limiting, CORS, health dashboard | — |
 | **Identity** | Registration, login, RS256 JWT issuing (role-based: `Admin`, `User`), refresh-token cookie, JWKS | SQL Server |
-| **Catalog** | Products; publishes product and stock events | MongoDB |
+| **Catalog** | Products; publishes product events and keeps a stock read model fed by Stock's events | MongoDB |
 | **Basket** | Per-user basket (the guest basket is merged into it on login) | Redis |
 | **Order** | Orders (Clean Architecture + CQRS), the order saga, live status via SignalR | SQL Server |
 | **Stock** | Stock levels and reservations | SQL Server |
@@ -193,7 +193,7 @@ Search, category and product-detail reads are cached with `HybridCache` (memory 
 
 These are deliberate trade-offs, documented rather than hidden:
 - **SignalR Redis backplane is configured for Order** (`ConnectionStrings__Redis`). Verified with two SignalR hosts sharing Redis (a message sent from one host reached a client connected to the other; without Redis it did not). Not yet verified with two Order containers in docker compose.
-- **Catalog search scans the collection.** The substring regex cannot use an index; fine for a demo catalog, a large one needs Atlas Search or Elasticsearch. Stock lives in the Stock service, so the storefront cannot filter or rank by availability on the server.
+- **Catalog search scans the collection.** The substring regex cannot use an index; fine for a demo catalog, a large one needs Atlas Search or Elasticsearch. Availability reaches Catalog as a read model fed by Stock's `StockChangedEvent`, and the storefront hides sold-out products. It is eventually consistent: a product can stay listed for a moment after selling out (the cache is also invalidated only when a product flips between in and out of stock), and Stock still has the final word at checkout. Ranking by availability is not implemented.
 - **iyzico runs against the sandbox only.** The buyer's identity number and IP are sandbox placeholders, and the same-day cancel refund was tested end to end against the sandbox. The amount-based refund fallback has not been exercised yet.
 
 ## Documentation

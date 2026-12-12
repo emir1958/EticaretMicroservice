@@ -28,7 +28,7 @@ flowchart LR
     ORD <--> MQ{{"RabbitMQ<br/>MassTransit"}}
     STK <--> MQ
     PAY["Payment"] <--> MQ
-    CAT -->|ProductCreated / StockUpdated| MQ
+    CAT <-->|ProductCreated / StockChanged| MQ
 
     ID --- SQL1[("SQL Server")]
     ORD --- SQL2[("SQL Server")]
@@ -42,7 +42,7 @@ flowchart LR
 |---|---|---|
 | **Gateway** | Tek giriş noktası (YARP), rate limiting, CORS, sağlık paneli | — |
 | **Identity** | Kayıt, giriş, RS256 JWT üretimi (rol tabanlı: `Admin`, `User`), refresh token cookie'si, JWKS | SQL Server |
-| **Catalog** | Ürünler; ürün ve stok event'lerini yayınlar | MongoDB |
+| **Catalog** | Ürünler; ürün event'lerini yayınlar, Stock'un event'leriyle beslenen stok okuma kopyasını tutar | MongoDB |
 | **Basket** | Kullanıcı sepeti (girişte misafir sepetiyle birleştirilir) | Redis |
 | **Order** | Siparişler (Clean Architecture + CQRS), sipariş saga'sı, SignalR ile canlı durum | SQL Server |
 | **Stock** | Stok seviyeleri ve rezervasyonlar | SQL Server |
@@ -195,7 +195,7 @@ Arama, kategori ve ürün detayı okumaları `HybridCache` ile önbelleğe alın
 
 Bunlar bilinçli olarak verilmiş ödünler; gizlenmek yerine belgelendi:
 - **SignalR Redis backplane Order için yapılandırıldı** (`ConnectionStrings__Redis`). Redis paylaşan iki SignalR host'uyla doğrulandı (bir host'tan gönderilen mesaj diğer host'a bağlı istemciye ulaştı; Redis yokken ulaşmadı). Docker compose'ta iki Order konteyneriyle henüz doğrulanmadı.
-- **Katalog araması koleksiyonu tarıyor.** Alt dize regex'i index kullanamıyor; demo katalog için yeterli, büyük katalogda Atlas Search veya Elasticsearch gerekir. Stok Stock servisinde olduğundan mağaza, stok durumuna göre sunucuda filtreleme/sıralama yapamıyor.
+- **Katalog araması koleksiyonu tarıyor.** Alt dize regex'i index kullanamıyor; demo katalog için yeterli, büyük katalogda Atlas Search veya Elasticsearch gerekir. Stok durumu, Stock'un `StockChangedEvent`'iyle beslenen bir okuma kopyası olarak Catalog'a ulaşır ve mağaza stokta olmayan ürünleri göstermez. Bu eventual consistency'dir: ürün tükendikten sonra kısa süre listede kalabilir (önbellek de yalnızca ürün stokta var/yok arasında geçiş yaptığında geçersiz kılınır), ödemede son söz yine Stock'tadır. Stok durumuna göre sıralama yapılmadı.
 - **iyzico yalnızca sandbox'ta çalışıyor.** Alıcının TC kimlik numarası ve IP adresi sandbox için sabit değerler; aynı gün iptal ile iade sandbox'ta uçtan uca denendi. Tutar bazlı iade yedeği henüz denenmedi.
 
 ## Dokümantasyon

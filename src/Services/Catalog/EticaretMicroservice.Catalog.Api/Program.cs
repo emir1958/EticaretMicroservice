@@ -1,4 +1,5 @@
-﻿using EticaretMicroservice.Catalog.Api.Seed;
+﻿using EticaretMicroservice.Catalog.Api.Consumers;
+using EticaretMicroservice.Catalog.Api.Seed;
 using EticaretMicroservice.Catalog.Api.Services;
 using EticaretMicroservice.Catalog.Api.Settings;
 using EticaretMicroservice.Shared.Extensions;
@@ -40,6 +41,9 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<StockChangedEventConsumer>();
+    x.SetKebabCaseEndpointNameFormatter();
+
     x.UsingRabbitMq((context, cfg) =>
     {
         cfg.Host(rabbitHost, "/", h =>
@@ -49,6 +53,8 @@ builder.Services.AddMassTransit(x =>
         });
 
         cfg.ConfigureSharedRetryAndDeadLetter(context);
+
+        cfg.ConfigureEndpoints(context);
     });
 });
 

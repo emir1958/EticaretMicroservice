@@ -40,7 +40,7 @@ async function loadProductDetail(id: string) {
   ]);
 
   const others = sortProducts(
-    allProducts.filter((p) => p.id !== id),
+    allProducts.filter((p) => p.id !== id && p.availableStock > 0),
     "featured",
   );
   const sameCategory = others.filter((p) => categoryOf(p) === categoryOf(product));

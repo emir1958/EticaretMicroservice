@@ -68,4 +68,14 @@ public sealed class CachedProductService(IProductService inner, HybridCache cach
         await cache.RemoveByTagAsync(CatalogTag);
         return deleted;
     }
+
+    // Her stok değişiminde değil, yalnızca ürün mağazada görünür/gizli olduğunda geçersiz kılınır:
+    // sipariş akışında stok sürekli değişir, her seferinde tüm önbelleği boşaltmak önbelleği anlamsız kılar
+    public async Task<bool> ApplyStockAsync(string productId, int availableStock, long version, CancellationToken cancellationToken)
+    {
+        var visibilityChanged = await inner.ApplyStockAsync(productId, availableStock, version, cancellationToken);
+        if (visibilityChanged)
+            await cache.RemoveByTagAsync(CatalogTag, cancellationToken);
+        return visibilityChanged;
+    }
 }

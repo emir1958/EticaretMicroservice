@@ -53,7 +53,7 @@ export default function HomePage() {
   // Ürün azken ikinci sahne aynı ürünleri tekrar gösterir
   const spotlights = withImage.slice(0, withImage.length > 6 ? 2 : 1);
   const onSale = inStock.filter((p) => discountPercent(p) !== null);
-  const categories = listCategories(products).filter((c) => c.name !== UNCATEGORIZED);
+  const categories = listCategories(inStock).filter((c) => c.name !== UNCATEGORIZED);
   const shelfTabs = [{ value: ALL, label: "Tümü" }, ...categories.map((c) => ({ value: c.name, label: c.name }))];
   const shelfProducts = shelf === ALL ? inStock : inStock.filter((p) => categoryOf(p) === shelf);
   const rooms = ROOMS.filter((room) => categories.some((c) => c.name === room.category));

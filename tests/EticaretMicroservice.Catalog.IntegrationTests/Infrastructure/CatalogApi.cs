@@ -1,7 +1,9 @@
 using System.Net.Http.Json;
 using EticaretMicroservice.Catalog.Api.Models;
 using EticaretMicroservice.Catalog.Api.Services;
+using EticaretMicroservice.Shared.Events;
 using MassTransit;
+using MassTransit.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -100,6 +102,21 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
             Price = price,
             Category = category,
             CompareAtPrice = compareAtPrice,
-            ImageUrl = $"/img/{name}.jpg"
+            ImageUrl = $"/img/{name}.jpg",
+            // Mağaza yalnızca stokta olan ürünü listeler; stoksuz senaryolar testte açıkça AvailableStock = 0 verir
+            AvailableStock = 10,
+            StockVersion = 1
         };
+
+    // Stock'un yayınladığı olayı bus'a verir ve Catalog consumer'ı işleyene kadar bekler
+    public async Task PublishStockChangedAsync(string productId, int availableStock, long version)
+    {
+        var harness = Services.GetRequiredService<ITestHarness>();
+        await harness.Bus.Publish(new StockChangedEvent { ProductId = productId, AvailableStock = availableStock, Version = version });
+
+        var consumed = await harness.Consumed.Any<StockChangedEvent>(m =>
+            m.Context.Message.ProductId == productId && m.Context.Message.Version == version);
+        if (!consumed)
+            throw new TimeoutException("StockChangedEvent Catalog consumer'ı tarafından işlenmedi.");
+    }
 }

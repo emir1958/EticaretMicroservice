@@ -40,5 +40,13 @@ namespace EticaretMicroservice.Catalog.Api.Models
 
         [JsonIgnore]
         public int DiscountPercent { get; set; }
+
+        // Stock servisinin StockChangedEvent'inden beslenen okuma kopyası; yalnızca mağaza aramasında stokta olmayanı elemek için.
+        // Stoğun sahibi Stock'tur (API'de gösterilmez). StockVersion boşsa henüz hiç stok olayı gelmemiştir.
+        [JsonIgnore]
+        public int AvailableStock { get; set; }
+
+        [JsonIgnore]
+        public long? StockVersion { get; set; }
     }
 }

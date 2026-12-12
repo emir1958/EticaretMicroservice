@@ -37,17 +37,17 @@ public class ProductCachingTests : IAsyncLifetime
         cached.Items.Select(p => p.Name).Should().Equal("Masa");
     }
 
-    // Admin ürün eklediğinde önbellekteki liste eskimiş olmamalı
+    // Admin ürün eklediğinde ürün, Stock'tan stok olayı gelince (stok kaydı oluşunca) mağazada görünür; liste önbellekten eskimiş gelmemeli
     [Fact]
-    public async Task Search_AfterCreate_ReturnsNewProduct()
+    public async Task Search_AfterCreateAndStockEvent_ReturnsNewProduct()
     {
         await _api.SeedAsync(NewProduct("Masa", 1000));
         var admin = _api.CreateClient("Admin");
         await ReadAsync<PagedProductsDto>(await admin.GetAsync("/api/products/search"));
 
-        var response = await admin.PostAsJsonAsync("/api/products",
-            new CreateProductDto { Name = "Sandalye", Description = "", Price = 500 });
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await ReadAsync<Product>(await admin.PostAsJsonAsync("/api/products",
+            new CreateProductDto { Name = "Sandalye", Description = "", Price = 500, InitialStock = 5 }));
+        await _api.PublishStockChangedAsync(created.Id!, availableStock: 5, version: 0);
 
         var after = await ReadAsync<PagedProductsDto>(await admin.GetAsync("/api/products/search"));
         after.Items.Select(p => p.Name).Should().Contain("Sandalye");
@@ -88,8 +88,9 @@ public class ProductCachingTests : IAsyncLifetime
         var admin = _api.CreateClient("Admin");
         await ReadAsync<List<CategorySummaryDto>>(await admin.GetAsync("/api/products/categories"));
 
-        await admin.PostAsJsonAsync("/api/products",
-            new CreateProductDto { Name = "Tencere", Description = "", Price = 300, Category = "Mutfak" });
+        var created = await ReadAsync<Product>(await admin.PostAsJsonAsync("/api/products",
+            new CreateProductDto { Name = "Tencere", Description = "", Price = 300, Category = "Mutfak", InitialStock = 5 }));
+        await _api.PublishStockChangedAsync(created.Id!, availableStock: 5, version: 0);
 
         var after = await ReadAsync<List<CategorySummaryDto>>(await admin.GetAsync("/api/products/categories"));
         after.Select(c => c.Name).Should().Contain("Mutfak");
