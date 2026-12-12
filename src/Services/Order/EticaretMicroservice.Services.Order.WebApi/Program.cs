@@ -120,8 +120,8 @@ builder.Services.AddHealthChecks()
         connectionString: builder.Configuration.GetConnectionString("DefaultConnection")!,
         name: "OrderDb-SQL",
         tags: new[] { "db", "sql", "sqlserver" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
         name: "Order-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 

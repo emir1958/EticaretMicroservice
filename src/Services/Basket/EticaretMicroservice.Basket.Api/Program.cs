@@ -55,8 +55,8 @@ builder.Services.AddHealthChecks()
         redisConnectionString: redisConnString,
         name: "Basket-Redis",
         tags: new[] { "cache", "redis" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
         name: "Basket-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 

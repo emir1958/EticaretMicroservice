@@ -24,18 +24,16 @@ builder.Logging.AddOpenTelemetry(loggingOptions =>
     loggingOptions.IncludeScopes = true;
     loggingOptions.AddOtlpExporter(); // Logları OTLP üzerinden Aspire Dashboard'a gönderir
 });
-var mongoConn = builder.Configuration["DatabaseSettings:ConnectionString"] ?? "mongodb://localhost:27017";
 var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
 var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
 var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "guest";
 
 builder.Services.AddHealthChecks()
     .AddMongoDb(
-        mongodbConnectionString: mongoConn,
         name: "Catalog-MongoDB",
         tags: new[] { "db", "mongo" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
         name: "Catalog-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 
