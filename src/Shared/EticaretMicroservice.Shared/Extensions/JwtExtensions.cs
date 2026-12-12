@@ -77,6 +77,10 @@ public static class JwtExtensions
             }
         });
 
+        // Yetki kuralı tek yerde tanımlı; controller'lar rol adını değil politika adını bilir
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(AuthPolicies.AdminRole));
+
         return services;
     }
 }

@@ -1,4 +1,5 @@
-﻿using EticaretMicroservice.Shared.Events;
+﻿using EticaretMicroservice.Shared.Extensions;
+using EticaretMicroservice.Shared.Events;
 using EticaretMicroservice.Stock.Api.Data;
 using EticaretMicroservice.Stock.Api.Models;
 using MassTransit;
@@ -47,7 +48,7 @@ public class StocksController : ControllerBase
 
     // Kayıt yoksa oluşturulur (ProductCreatedEvent henüz işlenmemiş olabilir)
     [HttpPut("{productId}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> UpdateStock(string productId, [FromBody] UpdateStockDto dto)
     {
         var stock = await _context.ProductStocks.FirstOrDefaultAsync(x => x.ProductId == productId);
@@ -83,7 +84,7 @@ public class StocksController : ControllerBase
     // Catalog'un stok okuma kopyasını baştan kurar (ilk geçiş, Catalog veritabanı sıfırlandığında).
     // Aynı sürüm tekrar gelirse Catalog yok sayar, bu yüzden birden çok kez çağırmak zararsızdır.
     [HttpPost("republish")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> Republish()
     {
         var stocks = await _context.ProductStocks.AsNoTracking().ToListAsync();

@@ -1,4 +1,5 @@
-﻿using EticaretMicroservice.Catalog.Api.Dtos;
+﻿using EticaretMicroservice.Shared.Extensions;
+using EticaretMicroservice.Catalog.Api.Dtos;
 using EticaretMicroservice.Catalog.Api.Models;
 using EticaretMicroservice.Catalog.Api.Services;
 using EticaretMicroservice.Shared.Events;
@@ -82,7 +83,7 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = AuthPolicies.AdminOnly)]
         public async Task<IActionResult> Create([FromBody] CreateProductDto dto)
         {
             var product = new Product
@@ -113,7 +114,7 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = AuthPolicies.AdminOnly)]
         public async Task<IActionResult> Update(string id, [FromBody] UpdateProductDto dto)
         {
             var existingProduct = await _productService.GetByIdAsync(id);
@@ -142,7 +143,7 @@ namespace EticaretMicroservice.Catalog.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = AuthPolicies.AdminOnly)]
         public async Task<IActionResult> Delete(string id)
         {
             var isDeleted = await _productService.DeleteAsync(id);

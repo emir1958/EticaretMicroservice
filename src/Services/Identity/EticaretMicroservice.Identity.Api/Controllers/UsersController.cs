@@ -1,3 +1,4 @@
+using EticaretMicroservice.Shared.Extensions;
 using System.ComponentModel.DataAnnotations;
 using EticaretMicroservice.Identity.Api.Persistence;
 using EticaretMicroservice.Shared.SampleData;
@@ -9,7 +10,7 @@ namespace EticaretMicroservice.Identity.Api.Controllers;
 
 [ApiController]
 [Route("api/users")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = AuthPolicies.AdminOnly)]
 public class UsersController : ControllerBase
 {
     private const int MaxPageSize = 100;
