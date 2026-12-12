@@ -156,8 +156,6 @@ namespace EticaretMicroservice.Stock.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("MessageId", "ConsumerId");
-
                     b.HasIndex("Delivered");
 
                     b.ToTable("InboxState");
@@ -214,6 +212,10 @@ namespace EticaretMicroservice.Stock.Api.Migrations
 
                     b.Property<Guid>("MessageId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("OutboxId")
                         .HasColumnType("uniqueidentifier");
@@ -280,6 +282,18 @@ namespace EticaretMicroservice.Stock.Api.Migrations
                     b.HasIndex("Created");
 
                     b.ToTable("OutboxState");
+                });
+
+            modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.OutboxMessage", b =>
+                {
+                    b.HasOne("MassTransit.EntityFrameworkCoreIntegration.OutboxState", null)
+                        .WithMany()
+                        .HasForeignKey("OutboxId");
+
+                    b.HasOne("MassTransit.EntityFrameworkCoreIntegration.InboxState", null)
+                        .WithMany()
+                        .HasForeignKey("InboxMessageId", "InboxConsumerId")
+                        .HasPrincipalKey("MessageId", "ConsumerId");
                 });
 #pragma warning restore 612, 618
         }

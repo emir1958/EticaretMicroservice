@@ -314,8 +314,6 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("MessageId", "ConsumerId");
-
                     b.HasIndex("Delivered");
 
                     b.ToTable("InboxState", "ordering");
@@ -372,6 +370,10 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
 
                     b.Property<Guid>("MessageId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("OutboxId")
                         .HasColumnType("uniqueidentifier");
@@ -516,6 +518,18 @@ namespace EticaretMicroservice.Services.Order.Infrastructure.Migrations
                         .WithMany("OrderItems")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.OutboxMessage", b =>
+                {
+                    b.HasOne("MassTransit.EntityFrameworkCoreIntegration.OutboxState", null)
+                        .WithMany()
+                        .HasForeignKey("OutboxId");
+
+                    b.HasOne("MassTransit.EntityFrameworkCoreIntegration.InboxState", null)
+                        .WithMany()
+                        .HasForeignKey("InboxMessageId", "InboxConsumerId")
+                        .HasPrincipalKey("MessageId", "ConsumerId");
                 });
 
             modelBuilder.Entity("EticaretMicroservice.Services.Order.Domain.Entities.Order", b =>
