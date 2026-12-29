@@ -15,9 +15,12 @@ public class CustomerCancelOrderActivity : IStateMachineActivity<OrderState, Cus
 
     private readonly IOrderRepository _orderRepository;
 
-    public CustomerCancelOrderActivity(IOrderRepository orderRepository)
+    private readonly ICouponRepository _couponRepository;
+
+    public CustomerCancelOrderActivity(IOrderRepository orderRepository, ICouponRepository couponRepository)
     {
         _orderRepository = orderRepository;
+        _couponRepository = couponRepository;
     }
 
     public async Task Execute(BehaviorContext<OrderState, CustomerCancellationRequested> context,
@@ -38,6 +41,9 @@ public class CustomerCancelOrderActivity : IStateMachineActivity<OrderState, Cus
             // next çağrılmaz: zincirin kalanı (timeout iptali ve Canceled'a geçiş) çalışmaz
             return;
         }
+
+        if (order.CouponCode is not null)
+            await _couponRepository.ReleaseAsync(order.CouponCode, context.CancellationToken);
 
         OrderMetrics.RecordTerminal("Canceled", context.Saga.CreatedAt);
         await context.Publish(new ReleaseStockCommand

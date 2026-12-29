@@ -13,11 +13,14 @@ public class CancelOrderActivity :
     IStateMachineActivity<OrderState, PaymentTimeoutExpired>
 {
     private readonly IOrderRepository _orderRepository;
+    private readonly ICouponRepository _couponRepository;
     private readonly ILogger<CancelOrderActivity> _logger;
 
-    public CancelOrderActivity(IOrderRepository orderRepository, ILogger<CancelOrderActivity> logger)
+    public CancelOrderActivity(IOrderRepository orderRepository, ICouponRepository couponRepository,
+        ILogger<CancelOrderActivity> logger)
     {
         _orderRepository = orderRepository;
+        _couponRepository = couponRepository;
         _logger = logger;
     }
 
@@ -70,6 +73,9 @@ public class CancelOrderActivity :
                 context.Saga.CorrelationId, order.Id, order.OrderStatus);
             return;
         }
+
+        if (order.CouponCode is not null)
+            await _couponRepository.ReleaseAsync(order.CouponCode, context.CancellationToken);
 
         OrderMetrics.RecordTerminal("Canceled", context.Saga.CreatedAt);
         await context.Publish(new OrderStatusChangedEvent
