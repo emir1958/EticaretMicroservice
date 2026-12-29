@@ -1,7 +1,9 @@
 using System.Net.Http.Json;
 using EticaretMicroservice.Catalog.Api.Models;
 using EticaretMicroservice.Catalog.Api.Services;
+using EticaretMicroservice.Shared.Events;
 using MassTransit;
+using MassTransit.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -22,11 +24,13 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
 
     private readonly string _connectionString;
     private readonly string _databaseName;
+    private readonly string _redisConnectionString;
 
-    public CatalogApi(string connectionString, string databaseName)
+    public CatalogApi(string connectionString, string databaseName, string redisConnectionString)
     {
         _connectionString = connectionString;
         _databaseName = databaseName;
+        _redisConnectionString = redisConnectionString;
         Database = new MongoClient(connectionString).GetDatabase(databaseName);
     }
 
@@ -42,6 +46,9 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
         builder.UseSetting("DatabaseSettings:ConnectionString", _connectionString);
         builder.UseSetting("DatabaseSettings:DatabaseName", _databaseName);
         builder.UseSetting("DatabaseSettings:ProductsCollectionName", CollectionName);
+        builder.UseSetting("Redis:ConnectionString", _redisConnectionString);
+        // Önbellek anahtarları test veritabanı adıyla ayrışır; paylaşılan Redis'te testler birbirinin önbelleğini görmez
+        builder.UseSetting("Redis:InstanceName", $"{_databaseName}:");
         builder.UseSetting("Seed:SampleData", "false");
         builder.UseSetting("Jwt:PublicKey", TestPublicKeyBase64);
         // Açık OTLP exporter her host kapanışında erişilemeyen collector'ı bekler (test başına saniyeler)
@@ -95,6 +102,21 @@ public sealed class CatalogApi : WebApplicationFactory<Program>
             Price = price,
             Category = category,
             CompareAtPrice = compareAtPrice,
-            ImageUrl = $"/img/{name}.jpg"
+            ImageUrl = $"/img/{name}.jpg",
+            // Mağaza yalnızca stokta olan ürünü listeler; stoksuz senaryolar testte açıkça AvailableStock = 0 verir
+            AvailableStock = 10,
+            StockVersion = 1
         };
+
+    // Stock'un yayınladığı olayı bus'a verir ve Catalog consumer'ı işleyene kadar bekler
+    public async Task PublishStockChangedAsync(string productId, int availableStock, long version)
+    {
+        var harness = Services.GetRequiredService<ITestHarness>();
+        await harness.Bus.Publish(new StockChangedEvent { ProductId = productId, AvailableStock = availableStock, Version = version });
+
+        var consumed = await harness.Consumed.Any<StockChangedEvent>(m =>
+            m.Context.Message.ProductId == productId && m.Context.Message.Version == version);
+        if (!consumed)
+            throw new TimeoutException("StockChangedEvent Catalog consumer'ı tarafından işlenmedi.");
+    }
 }

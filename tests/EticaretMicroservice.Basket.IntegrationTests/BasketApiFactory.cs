@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using EticaretMicroservice.Basket.Api.Services;
 using EticaretMicroservice.Basket.IntegrationTests.Infrastructure;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.Redis;
 
 namespace EticaretMicroservice.Basket.IntegrationTests;
@@ -17,6 +19,8 @@ public class BasketApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:7-alpine").Build();
 
     public string RedisConnectionString => _redisContainer.GetConnectionString();
+
+    public FakeCatalogClient Catalog { get; } = new();
 
     public Task InitializeAsync() => _redisContainer.StartAsync();
 
@@ -30,6 +34,8 @@ public class BasketApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.AddMassTransitTestHarness();
+            services.RemoveAll<ICatalogClient>();
+            services.AddSingleton<ICatalogClient>(Catalog);
             services.AddAuthentication(options =>
                 {
                     options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName;

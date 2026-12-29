@@ -1,5 +1,6 @@
 namespace EticaretMicroservice.Shared.SampleData;
 
+// Görseller ön yüzün public/home klasöründen sunulur; ölçüler 3MF modellerinden alınmıştır (bilinmeyen ölçü boş bırakılır).
 public record SampleProduct(
     string Id,
     string Name,
@@ -7,70 +8,118 @@ public record SampleProduct(
     decimal Price,
     decimal? CompareAtPrice,
     int Stock,
-    string ImageId,
-    string Description)
+    string ImageUrl,
+    string Description,
+    string Material,
+    string Dimensions,
+    string Color)
 {
-    public string ImageUrl => $"https://images.unsplash.com/photo-{ImageId}?auto=format&fit=crop&w=900&q=80";
+    public const int SpinFrameCount = 24;
+
+    // 360° kareleri ana görselle aynı adı taşıyan klasörde durur: /home/ahtapot.png -> /products/ahtapot/spin-00.webp
+    public IReadOnlyList<string> SpinFrames
+    {
+        get
+        {
+            var slug = Path.GetFileNameWithoutExtension(ImageUrl);
+            return Enumerable.Range(0, SpinFrameCount).Select(i => $"/products/{slug}/spin-{i:00}.webp").ToList();
+        }
+    }
 }
 
 // Geliştirme ortamı için örnek katalog. Id'ler sabittir: Catalog ürünleri, Order örnek siparişleri aynı kimlikleri kullanır.
 public static class SampleCatalog
 {
+    private const string Kids = "Çocuk ve Oyun";
+    private const string Home = "Ev ve Masa";
+    private const string Keychain = "Anahtarlık";
+    private const string Figure = "Figür";
+    private const string Kitchen = "Mutfak ve Sofra";
+    private const string Decor = "Ev Dekoru";
+    private const string Hobby = "Oyun ve Hobi";
+
     public static readonly IReadOnlyList<SampleProduct> Products = new List<SampleProduct>
     {
-        new("5a3d1e000000000000000001", "Tık 75 Mekanik Klavye", "Klavye & Mouse", 3499m, 3999m, 42, "1618384887929-16ec33fab9ef",
-            "75% yerleşimli, hot-swap soketli mekanik klavye. Önceden yağlanmış lineer switch'ler, PBT tuş takımı ve üç cihaza kadar Bluetooth eşleşmesi."),
-        new("5a3d1e000000000000000002", "Sessiz Kompakt Klavye", "Klavye & Mouse", 1299m, null, 80, "1541140532154-b024d705b90a",
-            "Makas mekanizmalı, düşük profilli sessiz klavye. Tek şarjla üç aya kadar kullanım, Türkçe Q yerleşim."),
-        new("5a3d1e000000000000000003", "Aydınlatmalı Tam Boy Klavye", "Klavye & Mouse", 1899m, 2199m, 35, "1547394765-185e1e68f34e",
-            "Beyaz arka aydınlatmalı, sayısal tuş takımlı tam boy klavye. Alüminyum üst plaka ve çıkarılabilir USB-C kablo."),
-        new("5a3d1e000000000000000004", "Retro Tuş Takımı", "Klavye & Mouse", 899m, null, 4, "1595225476474-87563907a212",
-            "Çift enjeksiyon PBT, 132 tuşluk retro renk seti. MX uyumlu switch'lerle çalışır, Türkçe karakter tuşları dahildir."),
-        new("5a3d1e000000000000000005", "Akış Ergonomik Mouse", "Klavye & Mouse", 1849m, null, 56, "1527864550417-7fd91fc51a46",
-            "Avuç içini dolduran ergonomik gövde, sessiz tıklama ve serbest dönen metal tekerlek. Camda bile çalışan 8000 DPI sensör."),
-        new("5a3d1e000000000000000006", "Gölge Kablosuz Mouse", "Klavye & Mouse", 1149m, 1399m, 64, "1615663245857-ac93bb7c39e7",
-            "63 gram ağırlığında simetrik kablosuz mouse. 2.4 GHz alıcı ve Bluetooth, 70 saat pil ömrü."),
-        new("5a3d1e000000000000000007", "Oyuncu RGB Mouse", "Klavye & Mouse", 1599m, null, 0, "1629429408209-1f912961dbd8",
-            "26000 DPI optik sensör, altı programlanabilir tuş ve bölgesel RGB aydınlatma. Örgülü hafif kablo."),
+        new("5a3d1e000000000000000001", "Uğur Böceği Sayma Seti", Kids, 649m, 749m, 24, "/home/ugur-bocegi.png",
+            "0'dan 10'a numaralı on bir uğur böceği. Sırtındaki noktaları say, çevir, alttaki rakamla kontrol et; küçük ellerin rahat kavradığı yuvarlak parçalar.",
+            "PLA", "Her parça 50 × 57 × 14 mm", "Kırmızı, siyah, beyaz"),
+        new("5a3d1e000000000000000002", "İki Katlı Fıstık Kasesi", Home, 449m, null, 18, "/home/fistik-kasesi.png",
+            "Üst tablada fıstık, alt haznede kabuk: kabuklar yarıklardan aşağı düşer, masa dağılmaz. Örgü dokulu dış yüzey boşken de dekor gibi durur.",
+            "PLA", "151 × 151 × 55 mm", "Pudra bej, adaçayı yeşili"),
+        new("5a3d1e000000000000000003", "Eklemli İskelet Anahtarlık", Keychain, 159m, null, 40, "/home/iskelet.png",
+            "Kolları, bacakları ve omurgası tek baskıda eklemli çıkan mini iskelet. Anahtarlıkta sallanır, masada poz verir.",
+            "PLA", "36 × 57 × 18 mm", "Kemik beyazı"),
+        new("5a3d1e000000000000000004", "Kapüşonlu Kalemlik", Home, 399m, 479m, 4, "/home/kalemlik.png",
+            "Kapüşonlu sweatshirt formunda kalemlik. Kalemler yakadan girip gövdede durur; çalışma masasına küçük bir gülümseme ekler.",
+            "PLA", "115 × 75 × 104 mm", "Mint yeşili"),
+        new("5a3d1e000000000000000005", "Örgü Kardan Adam Anahtarlık", Keychain, 159m, null, 30, "/home/kardan-adam.png",
+            "Örgü dokulu şapkası ve atkısıyla minik kardan adam. Yılbaşı paketlerine ve kış hediyelerine eşlik eder.",
+            "PLA", "45 × 64 × 24 mm", "Beyaz, pembe, turuncu"),
+        new("5a3d1e000000000000000006", "Esnek Ahtapot", Kids, 149m, null, 50, "/home/ahtapot.png",
+            "Tek parça basılan, eklemli kollarıyla her yöne kıvrılan ahtapot. Elde oynanır, masada durur; montaj gerektirmez.",
+            "PLA", "53 × 53 × 22 mm", "Mint yeşili"),
+        new("5a3d1e000000000000000007", "Döner Fren Diski Anahtarlık", Keychain, 179m, null, 22, "/home/fren-diski.png",
+            "Delikli ve kanallı yüzeyiyle gerçek bir fren diskinin minyatürü. Araba tutkunlarının anahtarlığı için.",
+            "PLA", "Ø 36 × 8 mm", "Gümüş gri"),
+        new("5a3d1e000000000000000008", "Kurabiye Evi Kalıp Seti", Home, 249m, null, 35, "/home/kurabiye-kalip.png",
+            "Zencefilli kurabiye evinin duvar ve çatı parçalarını kesen kalıp seti. Hamuru kes, pişir, parçaları birleştir.",
+            "PLA", "En büyük kalıp 135 × 95 × 17 mm", "Bakır turuncusu"),
+        new("5a3d1e000000000000000009", "Katlanır Telefon Standı Anahtarlık", Keychain, 129m, null, 60, "/home/telefon-standi.png",
+            "Anahtarlıkta taşınan, açılınca telefonu masada tutan katlanır stand. Tek baskıda menteşesiyle birlikte çıkar.",
+            "PLA", "73 × 35 × 30 mm", "Antrasit"),
+        new("5a3d1e000000000000000010", "Oyun Kumandası Anahtarlık", Keychain, 119m, null, 45, "/home/kumanda.png",
+            "İnce profilli oyun kumandası anahtarlığı; tuşlar ve analog çubuklar ayrı renkte basılır.",
+            "PLA", "59 × 39 × 3 mm", "Beyaz, siyah"),
 
-        new("5a3d1e000000000000000008", "Ada ANC Kablosuz Kulaklık", "Ses", 4299m, 4999m, 28, "1546435770-a3e426bf472b",
-            "Uyarlanabilir aktif gürültü engelleme, 40 mm sürücüler ve 45 saat pil. İki cihaza aynı anda bağlanır."),
-        new("5a3d1e000000000000000009", "Stüdyo Kulak Üstü Kulaklık", "Ses", 2799m, null, 31, "1583394838336-acd977736f90",
-            "Düz frekans yanıtlı kapalı tip stüdyo kulaklığı. Değiştirilebilir kadife pedler ve 3 metrelik sökülebilir kablo."),
-        new("5a3d1e000000000000000010", "Retro Kablolu Kulaklık", "Ses", 1399m, 1699m, 3, "1484704849700-f032a568e944",
-            "Deri baş bandı ve metal gövdeli, sıcak tınılı kablolu kulaklık. 3.5 mm ve 6.3 mm adaptör kutudan çıkar."),
-        new("5a3d1e000000000000000011", "Tını Kulak İçi Kulaklık", "Ses", 1599m, null, 90, "1590658268037-6bf12165a8df",
-            "Gürültü engellemeli gerçek kablosuz kulaklık. Kablosuz şarj kutusu ile toplam 30 saat dinleme, IPX4 ter dayanımı."),
-        new("5a3d1e000000000000000012", "Tempo Spor Kulaklık", "Ses", 949m, 1149m, 47, "1606220588913-b3aacb4d2f46",
-            "Kulak kancalı, IPX5 dayanımlı spor kulaklığı. Hızlı şarjla 10 dakikada bir saatlik kullanım."),
-        new("5a3d1e000000000000000013", "Nota Masaüstü Hoparlör", "Ses", 2749m, null, 18, "1545454675-3531b543be5d",
-            "Ceviz kaplama kabinli aktif raf tipi hoparlör çifti. Bluetooth, optik ve RCA girişleri; 2 × 40 W çıkış."),
-        new("5a3d1e000000000000000014", "Fısıltı USB Mikrofon", "Ses", 2199m, 2499m, 22, "1590602847861-f357a9332bbc",
-            "Kardioid kapsüllü USB-C yayın mikrofonu. Dokunmatik sessize alma, gecikmesiz kulaklık çıkışı ve masa kolu uyumu."),
+        new("5a3d1e000000000000000011", "Spider-Man Mini", Figure, 549m, null, 8, "/home/scene-spider.png",
+            "Büyük kafalı chibi oranlarında, çok renkli basılmış mini figür. Raf, masa ya da monitör kenarı için.",
+            "PLA", "33 × 32 × 71 mm", "Kırmızı, mavi"),
+        new("5a3d1e000000000000000012", "Hulk Mini", Figure, 899m, 999m, 3, "/home/scene-hulk.png",
+            "Kaslı gövdesi ve yırtık şortuyla chibi Hulk figürü. Boyasız, renkler doğrudan filamentle basılır.",
+            "PLA", "79 × 42 × 102 mm", "Yeşil, mor"),
+        new("5a3d1e000000000000000013", "Ghostface Mini", Figure, 449m, null, 12, "/home/scene-ghost.png",
+            "Kapüşonlu pelerini ve maskesiyle mini korku figürü. Cadılar bayramı rafının yıldızı.",
+            "PLA", "91 × 66 × 133 mm", "Siyah, beyaz"),
+        new("5a3d1e000000000000000014", "Iron Man Mini", Figure, 749m, null, 6, "/home/iron-man.png",
+            "Zırh çizgileri ve göğüs reaktörüyle chibi Iron Man figürü. Boyasız, çok renkli baskı.",
+            "PLA", "", "Kırmızı, altın"),
+        new("5a3d1e000000000000000015", "Chibi Deadpool Mini", Figure, 599m, null, 10, "/home/deadpool.png",
+            "Sokak stili kapüşonlu ceketiyle chibi Deadpool. Detaylı yüzeyi ve dengeli duruşuyla koleksiyon rafı için.",
+            "PLA", "33 × 29 × 70 mm", "Kırmızı, siyah"),
 
-        new("5a3d1e000000000000000015", "Ufuk 27\" 4K Monitör", "Ekran & Aydınlatma", 12999m, 14499m, 12, "1616763355548-1b606f439f86",
-            "27 inç 4K IPS panel, %99 sRGB ve 65 W güç aktaran USB-C. Yükseklik ayarlı, dikey moda dönebilen ayak."),
-        new("5a3d1e000000000000000016", "Loş Mimar Masa Lambası", "Ekran & Aydınlatma", 1099m, null, 38, "1507473885765-e6ed057f782c",
-            "Eklemli çelik kollu masa lambası. E27 duy, mat antrasit boya ve ağır döküm taban."),
-        new("5a3d1e000000000000000017", "Kor Ampul Masa Lambası", "Ekran & Aydınlatma", 849m, null, 5, "1593062096033-9a26b09da705",
-            "Meşe tabanlı, kısılabilir filaman ampullü ortam lambası. Akşam çalışmaları için 2200 K sıcak ışık."),
-        new("5a3d1e000000000000000018", "Çalışma Köşesi LED Lamba", "Ekran & Aydınlatma", 1399m, 1599m, 26, "1616400619175-5beda3a17896",
-            "Beş renk sıcaklığı ve kademesiz parlaklık ayarlı LED lamba. Tabanda 10 W kablosuz şarj alanı."),
+        new("5a3d1e000000000000000016", "Çatal Kaşık Bıçak Tutucu", Kitchen, 349m, null, 20, "/home/catal-kasik-tutucu.png",
+            "Çatal, kaşık ve bıçak için üç ayrı silindir bölme ve ortak taban. Tezgâhta ya da sofrada servis takımını dik tutar.",
+            "PLA", "Bölme 73 × 73 × 129 mm, taban 250 × 97 mm", "Krem"),
+        new("5a3d1e000000000000000017", "Kaşık Dinlendirici", Kitchen, 179m, null, 28, "/home/kasik-dinlendirici.png",
+            "Pişirirken kaşığı ve spatulayı tezgâha değdirmeden bırakacağın dinlendirici; damlayan sos haznede kalır.",
+            "PETG", "150 × 170 × 70 mm", "Siyah"),
+        new("5a3d1e000000000000000018", "Mutfak Organizeri", Kitchen, 299m, null, 16, "/home/mutfak-organizeri.png",
+            "Süngeri, fırçayı ve küçük kapları dik tutup suyunu süzen tezgâh organizeri. Lavabo kenarını derli toplu tutar.",
+            "PETG", "130 × 230 × 80 mm", "Mavi"),
+        new("5a3d1e000000000000000019", "Yuvarlak Bardak Altlığı", Kitchen, 129m, null, 70, "/home/bardak-altligi.png",
+            "İnce profilli yuvarlak bardak altlığı. Masayı ıslak bardak izlerinden korur, ikili ya da dörtlü set yapılabilir.",
+            "PLA", "Ø 110 × 10 mm", "Siyah"),
 
-        new("5a3d1e000000000000000019", "Keçe Masa Matı 90×40", "Masa & Şarj", 549m, null, 120, "1518455027359-f3f8164ba6bd",
-            "Geri dönüştürülmüş yün keçeden, kaymaz tabanlı masa matı. Klavye ve mouse'u birlikte taşır."),
-        new("5a3d1e000000000000000020", "Alüminyum Dizüstü Standı", "Masa & Şarj", 899m, 1099m, 52, "1601524909162-ae8725290836",
-            "Ekranı göz hizasına taşıyan tek parça alüminyum stand. 11–16 inç dizüstülerle uyumlu, kablo geçiş boşluklu."),
-        new("5a3d1e000000000000000021", "Güç 65W GaN Şarj Cihazı", "Masa & Şarj", 999m, 1199m, 75, "1583863788434-e58a36330cf0",
-            "İki USB-C ve bir USB-A çıkışlı kompakt GaN şarj cihazı. Dizüstü, tablet ve telefonu aynı anda şarj eder."),
-        new("5a3d1e000000000000000022", "Halka Kablosuz Şarj Pedi", "Masa & Şarj", 749m, null, 0, "1615526675159-e248c3021d3f",
-            "15 W manyetik kablosuz şarj pedi. 1.5 metre örgülü kablo ve kaymaz silikon taban."),
-
-        new("5a3d1e000000000000000023", "Günlük Sırt Çantası 20L", "Çanta", 2299m, null, 33, "1553062407-98eeb64c6a62",
-            "Su itici kumaştan, 16 inç dizüstü bölmeli şehir çantası. Gizli sırt cebi ve valiz sapı geçişi."),
-        new("5a3d1e000000000000000024", "Deri Sırt Çantası", "Çanta", 3899m, 4499m, 9, "1622560480605-d83c853bc5c3",
-            "Bitkisel tabaklanmış hakiki deriden el yapımı sırt çantası. 14 inç dizüstü bölmesi, pirinç tokalar."),
-        new("5a3d1e000000000000000025", "Gezgin Kanvas Sırt Çantası", "Çanta", 2649m, null, 16, "1547949003-9792a18a2601",
-            "Mumlu kanvas ve deri detaylı 25 litrelik çanta. Yuvarlanan üst kapak, yan şişe cebi ve tripod kayışları."),
+        new("5a3d1e000000000000000020", "Japandi Mum Halkası", Decor, 249m, null, 14, "/home/japandi-mum-halkasi.png",
+            "Oluklu yüzeyli halka form; tek bir tealight mumu sarar. Sade Japandi çizgisiyle sehpa ve konsol için.",
+            "PETG", "Ø 62 × 34 mm", "Beyaz"),
+        new("5a3d1e000000000000000021", "Dalgalı Mumluk", Decor, 149m, null, 25, "/home/dalgali-mumluk.png",
+            "Dalga gibi kıvrılan uzun gövdesiyle mumluk. Sehpanın ya da yemek masasının ortasında tek parça dekor.",
+            "PETG", "210 × 45 × 98 mm", "Beyaz"),
+        new("5a3d1e000000000000000022", "Oluklu Saksı", Decor, 199m, null, 30, "/home/oluklu-saksi.png",
+            "Dikey oluklu yüzeyli küçük saksı. Sukulent, kaktüs ve küçük iç mekân bitkileri için.",
+            "PETG", "Ø 100 × 96 mm", "Beyaz"),
+        new("5a3d1e000000000000000023", "Dokulu Mini Vazo", Decor, 179m, null, 26, "/home/dokulu-mini-vazo.png",
+            "Elmas dokulu yüzeyiyle mini vazo. Kuru çiçek ve tek dal için; raf ve çalışma masasında sakin bir vurgu.",
+            "PLA", "97 × 97 × 120 mm", "Beyaz"),
+        new("5a3d1e000000000000000024", "Kristal Zar Kulesi", Hobby, 499m, null, 9, "/home/kristal-zar-kulesi.png",
+            "Kristal kayalık formunda zar kulesi. Atılan zar içeride döner ve alttaki tepsiye düşer; masa oyunlarında hile tartışmasını bitirir.",
+            "PLA", "216 × 225 × 245 mm", "Beyaz"),
+        new("5a3d1e000000000000000025", "Kulaklık ve Kumanda Standı", Hobby, 399m, null, 15, "/home/kulaklik-standi.png",
+            "Kulaklığı üstte, kumandayı önde tutan masa standı. Oyun köşesini toplar, kabloları masadan kaldırır.",
+            "PLA", "Yaklaşık 150 × 103 × 110 mm", "Beyaz"),
+        new("5a3d1e000000000000000026", "Katlanır Zar Kulesi", Hobby, 449m, null, 0, "/home/katlanir-zar-kulesi.png",
+            "Kapaklı çıkışı olan, oyun bitince düz katlanıp kutuya giren zar kulesi. Masa oyunu çantasında yer kaplamaz.",
+            "PLA", "Her yarı 158 × 222 mm", "Beyaz"),
     };
 }

@@ -11,19 +11,17 @@
   background: #000;
 }
 
-.hero .heroMedia {
+.heroMedia {
   position: absolute;
   inset: 0;
-  background: transparent;
 }
 
+/* Ürünler görselin sağında: dar ekranda kırpma soldaki boşluktan yapılır */
 .heroMedia img {
-  object-position: 62% 30%;
-}
-
-/* Görsel yokken hero boş zemin olarak kalır */
-.heroMedia svg {
-  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 85% 50%;
 }
 
 .hero::after {
@@ -92,20 +90,38 @@
 }
 
 .spotlightLink {
-  display: block;
+  display: flex;
+  justify-content: center;
   overflow: hidden;
+  background: #000;
 }
 
+/* Dikey ürün görseli tam görünür (kendi oranında) */
 .spotlightMedia {
+  flex: none;
+  max-width: 100%;
   height: clamp(480px, 82vh, 820px);
+  aspect-ratio: 9 / 16;
+  /* Kesirli genişliklerde ek yerinde ince çizgi kalmasın */
+  margin-inline: -1px;
+  background: transparent;
 }
 
 .spotlightMedia img {
-  transition: transform 900ms var(--ease-out);
+  object-fit: contain;
 }
 
-.spotlightLink:hover img {
-  transform: scale(1.03);
+/* Yalnızca görselin en dış sütunları görünecek kadar yatayda büyütülür: stüdyo zemini kesintisiz devam eder */
+.spotlightEdge {
+  flex: 1;
+  background-position: left center;
+  background-size: 5000% 100%;
+  /* Aynalanınca en dış sütun görsele değen tarafa gelir */
+  transform: scaleX(-1);
+}
+
+.spotlightEdgeEnd {
+  background-position: right center;
 }
 
 .spotlightText {
@@ -184,32 +200,55 @@
 
 /* --- Boşluksuz görsel karoları --- */
 
-.categories,
-.scenes {
-  display: grid;
-  gap: 2px;
+/* Yatay kaydırılan şerit: masaüstünde 4, mobilde 2 karo görünür */
+.carousel {
+  position: relative;
 }
 
 .categories {
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  display: grid;
+  grid-auto-columns: calc((100% - 6px) / 4);
+  grid-auto-flow: column;
+  gap: 2px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
 
-.scenes {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.carouselArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  background: rgb(17 18 20 / 0.7);
+  backdrop-filter: blur(6px);
+}
+
+.carouselArrow:disabled {
+  visibility: hidden;
+}
+
+.carouselPrev {
+  left: var(--page-gutter);
+}
+
+.carouselNext {
+  right: var(--page-gutter);
 }
 
 .tile {
   position: relative;
   display: block;
   overflow: hidden;
+  scroll-snap-align: start;
 }
 
 .categoryPicture {
   height: clamp(360px, 46vw, 640px);
-}
-
-.scenePicture {
-  height: clamp(420px, 52vw, 720px);
 }
 
 .tile img {
@@ -243,6 +282,45 @@
 .tileText {
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
+}
+
+/* --- Evinde nasıl durur --- */
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.room {
+  display: block;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+
+.roomPicture {
+  aspect-ratio: 4 / 3;
+}
+
+.room img {
+  transition: transform 900ms var(--ease-out);
+}
+
+.room:hover img {
+  transform: scale(1.03);
+}
+
+.roomCaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.room:hover .sectionLink {
+  color: var(--color-text);
 }
 
 /* --- Atölyeden --- */
@@ -343,6 +421,17 @@
   }
 }
 
+/* Dikey hero görselinde ürünler üstte, yazı altta: soldan karartma gerekmez */
+@media (max-aspect-ratio: 1/1) {
+  .heroMedia img {
+    object-position: 50% 30%;
+  }
+
+  .hero::after {
+    background: linear-gradient(to top, var(--color-bg), transparent 55%);
+  }
+}
+
 @media (max-width: 960px) {
   .spotlight,
   .spotlight:nth-of-type(odd) {
@@ -361,8 +450,21 @@
   }
 
   .spotlightMedia {
+    width: 100%;
     height: auto;
     aspect-ratio: 4 / 5;
+  }
+
+  .spotlightMedia img {
+    object-fit: cover;
+  }
+
+  .spotlightEdge {
+    display: none;
+  }
+
+  .rooms {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .spotlightText {
@@ -370,16 +472,7 @@
   }
 
   .categories {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .scenes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .scenePicture {
-    height: auto;
-    aspect-ratio: 4 / 5;
+    grid-auto-columns: calc((100% - 2px) / 2);
   }
 
   .storyText {

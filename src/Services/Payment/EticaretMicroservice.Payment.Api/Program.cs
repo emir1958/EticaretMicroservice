@@ -57,8 +57,8 @@ builder.Services.AddHealthChecks()
         connectionString: defaultConnection,
         name: "Payment-SqlServer",
         tags: new[] { "db", "sqlserver" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/",
         name: "Payment-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 

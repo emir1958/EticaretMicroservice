@@ -29,6 +29,9 @@ export default function ProductForm({ product, categories, formId, onSaved, onSa
 
   const [name, setName] = useState(product?.name ?? "");
   const [category, setCategory] = useState(product?.category ?? "");
+  const [material, setMaterial] = useState(product?.material ?? "");
+  const [dimensions, setDimensions] = useState(product?.dimensions ?? "");
+  const [color, setColor] = useState(product?.color ?? "");
   const [price, setPrice] = useState(product?.price?.toString() ?? "");
   const [compareAtPrice, setCompareAtPrice] = useState(product?.compareAtPrice?.toString() ?? "");
   const [stock, setStock] = useState(product?.availableStock?.toString() ?? "");
@@ -73,6 +76,9 @@ export default function ProductForm({ product, categories, formId, onSaved, onSa
     const fields = {
       name: name.trim(),
       category: category.trim(),
+      material: material.trim(),
+      dimensions: dimensions.trim(),
+      color: color.trim(),
       description: description.trim(),
       price: Number(price),
       compareAtPrice: compareNumber,
@@ -139,6 +145,27 @@ export default function ProductForm({ product, categories, formId, onSaved, onSa
           <option key={name} value={name} />
         ))}
       </datalist>
+
+      <FormField
+        label="Malzeme"
+        value={material}
+        onChange={(e) => setMaterial(e.target.value)}
+        placeholder="PLA"
+      />
+
+      <FormField
+        label="Ölçü"
+        value={dimensions}
+        onChange={(e) => setDimensions(e.target.value)}
+        placeholder="62 × 40 × 18 mm"
+      />
+
+      <FormField
+        label="Renk"
+        value={color}
+        onChange={(e) => setColor(e.target.value)}
+        placeholder="Kırmızı, siyah"
+      />
 
       <div className={styles.row}>
         <FormField

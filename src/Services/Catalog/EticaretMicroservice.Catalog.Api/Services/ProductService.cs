@@ -66,7 +66,9 @@ namespace EticaretMicroservice.Catalog.Api.Services
         private static FilterDefinition<Product> BuildFilter(ProductFilter query)
         {
             var f = Builders<Product>.Filter;
-            var filters = new List<FilterDefinition<Product>>();
+
+            // Mağaza stokta olmayan ürünü listelemez (admin ekranları GetAll kullanır). Stok olayı hiç gelmemiş ürünlerde alan yoktur, onlar da elenir
+            var filters = new List<FilterDefinition<Product>> { f.Gt(p => p.AvailableStock, 0) };
 
             if (!string.IsNullOrWhiteSpace(query.Category))
             {
@@ -111,11 +113,47 @@ namespace EticaretMicroservice.Catalog.Api.Services
         {
             return await _productCollection.Find(p => p.Id == id).FirstOrDefaultAsync();
         }
+        public async Task<IReadOnlyList<Product>> GetByIdsAsync(string[] ids, CancellationToken cancellationToken)
+        {
+            return await _productCollection.Find(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+        }
+
         public async Task<bool> UpdateAsync(Product product)
         {
             ProductSearchFields.Apply(product);
-            var result = await _productCollection.ReplaceOneAsync(p => p.Id == product.Id, product);
+
+            // ReplaceOne kullanılmaz: ürün okunduktan sonra gelen bir stok olayını eski değerle ezerdi.
+            // Stok alanları (sahibi Stock olayları) $set'e dahil edilmez, geri kalan her şey yazılır
+            var fields = product.ToBsonDocument();
+            fields.Remove("_id");
+            fields.Remove(nameof(Product.AvailableStock));
+            fields.Remove(nameof(Product.StockVersion));
+
+            var result = await _productCollection.UpdateOneAsync(
+                p => p.Id == product.Id,
+                new BsonDocumentUpdateDefinition<Product>(new BsonDocument("$set", fields)));
             return result.IsAcknowledged && result.MatchedCount > 0;
+        }
+
+        public async Task<bool> ApplyStockAsync(string productId, int availableStock, long version, CancellationToken cancellationToken)
+        {
+            var f = Builders<Product>.Filter;
+
+            // Alan hiç yazılmamışsa (null/yok) ya da gelen sürüm daha yeniyse uygula; eski/aynı sürüm sessizce atlanır
+            var filter = f.And(
+                f.Eq(p => p.Id, productId),
+                f.Or(f.Eq(p => p.StockVersion, (long?)null), f.Lt(p => p.StockVersion, version)));
+
+            var before = await _productCollection.FindOneAndUpdateAsync(
+                filter,
+                Builders<Product>.Update
+                    .Set(p => p.AvailableStock, availableStock)
+                    .Set(p => p.StockVersion, version),
+                new FindOneAndUpdateOptions<Product> { ReturnDocument = ReturnDocument.Before },
+                cancellationToken);
+
+            // Eşleşme yoksa ürün silinmiş ya da olay eski; görünürlük değişmedi
+            return before is not null && (before.AvailableStock > 0) != (availableStock > 0);
         }
         public async Task<Product> CreateAsync(Product product)
         {

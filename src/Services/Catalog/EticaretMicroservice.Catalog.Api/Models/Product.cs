@@ -22,6 +22,13 @@ namespace EticaretMicroservice.Catalog.Api.Models
 
         public string Category { get; set; } = string.Empty;
 
+        public string Material { get; set; } = string.Empty;
+        public string Dimensions { get; set; } = string.Empty;
+        public string Color { get; set; } = string.Empty;
+
+        // 360° görünüm kareleri (ürün etrafında eşit açılarla, sırayla). Boşsa ürünün yalnızca ana görseli vardır.
+        public List<string> SpinFrames { get; set; } = new();
+
         // İndirim öncesi liste fiyatı (yalnızca gösterim). Satış fiyatı her zaman Price'tır; Order bunu doğrular.
         public decimal? CompareAtPrice { get; set; }
 
@@ -33,5 +40,13 @@ namespace EticaretMicroservice.Catalog.Api.Models
 
         [JsonIgnore]
         public int DiscountPercent { get; set; }
+
+        // Stock servisinin StockChangedEvent'inden beslenen okuma kopyası; yalnızca mağaza aramasında stokta olmayanı elemek için.
+        // Stoğun sahibi Stock'tur (API'de gösterilmez). StockVersion boşsa henüz hiç stok olayı gelmemiştir.
+        [JsonIgnore]
+        public int AvailableStock { get; set; }
+
+        [JsonIgnore]
+        public long? StockVersion { get; set; }
     }
 }

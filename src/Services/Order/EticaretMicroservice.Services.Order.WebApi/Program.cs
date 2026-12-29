@@ -30,6 +30,7 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 });
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ICouponRepository, CouponRepository>();
 builder.Services.AddScoped<IOrderReportRepository, OrderReportRepository>();
 builder.Services.AddScoped<IOrderNotifier, SignalROrderNotifier>();
 
@@ -90,7 +91,15 @@ builder.Services.AddSharedSwagger();
 
 builder.Services.AddSharedJwtAuthentication(builder.Configuration, signalRHubPath: "/orderhub");
 
-builder.Services.AddSignalR();
+var signalR = builder.Services.AddSignalR();
+
+// Birden fazla Order instance'ında bağlantılar farklı instance'lara düşebilir; backplane mesajı Redis üzerinden tüm instance'lara iletir
+var redisConn = builder.Configuration["Redis:ConnectionString"]
+    ?? builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrEmpty(redisConn))
+{
+    signalR.AddStackExchangeRedis(redisConn);
+}
 
 // Kaçan saga timeout'ları için emniyet ağı. Singleton olarak da kayıtlı: integration testler taramayı doğrudan tetikler.
 builder.Services.AddSingleton<OrderTimeoutSweeper>();
@@ -111,8 +120,8 @@ builder.Services.AddHealthChecks()
         connectionString: builder.Configuration.GetConnectionString("DefaultConnection")!,
         name: "OrderDb-SQL",
         tags: new[] { "db", "sql", "sqlserver" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
         name: "Order-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 

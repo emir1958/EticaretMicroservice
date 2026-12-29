@@ -194,7 +194,9 @@ export default function CustomerLayout() {
           <nav className={styles.footerColumn} aria-label="Alışveriş">
             <h2>Alışveriş</h2>
             <Link to="/products">Tüm ürünler</Link>
-            {navCategories.map((category) => (
+            {categories
+              .filter((c) => c.name !== UNCATEGORIZED)
+              .map((category) => (
               <Link key={category.name} to={categoryLink(category.name)}>
                 {category.name}
               </Link>

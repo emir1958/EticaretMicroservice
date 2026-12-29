@@ -46,6 +46,9 @@ public sealed class StockTestHost : IAsyncDisposable
         return new StockTestHost(provider, harness);
     }
 
+    // Controller'ları (bus outbox'lı IPublishEndpoint ile) host'un servis sağlayıcısından kurmak için
+    public IServiceScope CreateScope() => _provider.CreateScope();
+
     public Task PublishAsync<T>(T message, Guid? messageId = null) where T : class =>
         Harness.Bus.Publish(message, ctx => ctx.MessageId = messageId ?? NewId.NextGuid());
 

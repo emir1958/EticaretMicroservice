@@ -30,6 +30,9 @@ async function saveProductPrice(product: Product, price: number, compareAtPrice:
     description: product.description,
     imageUrl: product.imageUrl,
     category: product.category,
+    material: product.material,
+    dimensions: product.dimensions,
+    color: product.color,
     price,
     compareAtPrice,
   });

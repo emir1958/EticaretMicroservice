@@ -1,4 +1,5 @@
 ﻿using EticaretMicroservice.Payment.Api.Data;
+using EticaretMicroservice.Payment.Api.Metrics;
 using EticaretMicroservice.Payment.Api.Models;
 using EticaretMicroservice.Payment.Api.Services;
 using EticaretMicroservice.Shared.Events;
@@ -87,6 +88,7 @@ public class StockReservedEventConsumer : IConsumer<StockReservedEvent>
                 "[CorrelationId: {CorrelationId}] Ödeme formu açılamadı! OrderId: {OrderId}. Sebep: {Reason}",
                 message.CorrelationId, message.OrderId, session.FailReason);
 
+            PaymentMetrics.RecordFailed();
             await context.Publish(new PaymentFailedEvent
             {
                 CorrelationId = message.CorrelationId,

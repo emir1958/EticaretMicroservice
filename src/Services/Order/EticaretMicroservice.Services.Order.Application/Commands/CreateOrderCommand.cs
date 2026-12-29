@@ -9,6 +9,7 @@ namespace EticaretMicroservice.Services.Order.Application.Commands
         public string BuyerEmail { get; set; } = string.Empty;
         public AddressDto Address { get; set; }
         public List<OrderItemDto> OrderItems { get; set; }
+        public string? CouponCode { get; set; }
     }
 
 }

@@ -1,4 +1,5 @@
-﻿using EticaretMicroservice.Services.Order.Application.Commands;
+﻿using EticaretMicroservice.Shared.Extensions;
+using EticaretMicroservice.Services.Order.Application.Commands;
 using EticaretMicroservice.Services.Order.Application.Queries;
 using EticaretMicroservice.Services.Order.Infrastructure.Filters;
 using MediatR;
@@ -22,7 +23,7 @@ public class OrdersController : ControllerBase
 
     // Admin sipariş listesi: sayfalı, durum/arama/müşteri filtreli. Yanıt: { items, totalCount, page, pageSize, statusCounts }
     [HttpGet]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> SearchOrders(
         [FromQuery] string? q, [FromQuery] string? status, [FromQuery] string? buyerId,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 15)
@@ -32,32 +33,32 @@ public class OrdersController : ControllerBase
 
     // Raporlar: from (dahil) ve to (hariç) kesin birer an olarak gelir (örn. 2026-11-15T21:00:00Z); istemci kendi gün sınırını belirler
     [HttpGet("stats/summary")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetSalesSummary([FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset to)
         => Ok(await _mediator.Send(new GetSalesSummaryQuery(from, to)));
 
     [HttpGet("stats/daily")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetDailySales([FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset to)
         => Ok(await _mediator.Send(new GetDailySalesQuery(from, to)));
 
     [HttpGet("stats/products")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetProductSales([FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset to, [FromQuery] int limit = 100)
         => Ok(await _mediator.Send(new GetProductSalesQuery(from, to, limit)));
 
     [HttpGet("stats/customers")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetCustomerStats([FromQuery] string[]? buyerIds)
         => Ok(await _mediator.Send(new GetCustomerStatsQuery(buyerIds is { Length: > 0 } ? buyerIds : null)));
 
     [HttpGet("stats/customers/summary")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetCustomerSummary()
         => Ok(await _mediator.Send(new GetCustomerSummaryQuery()));
 
     [HttpGet("{id}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> GetOrderById(int id)
     {
         var order = await _mediator.Send(new GetOrderByIdQuery(id));
@@ -69,7 +70,7 @@ public class OrdersController : ControllerBase
 
     // Teslimat durumunu bir adım ilerletir. Body: { "status": "Hazirlaniyor" | "Kargoda" | "TeslimEdildi" }
     [HttpPost("{id:int}/fulfillment")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = AuthPolicies.AdminOnly)]
     public async Task<IActionResult> AdvanceFulfillment(int id, [FromBody] AdvanceFulfillmentRequest request, CancellationToken cancellationToken)
     {
         if (!await _mediator.Send(new AdvanceFulfillmentCommand(id, request.Status), cancellationToken))

@@ -19,13 +19,13 @@ public class BasketController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetBasket()
+    public async Task<IActionResult> GetBasket(CancellationToken cancellationToken)
     {
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var basket = await _basketService.GetBasketAsync(userId);
+        var basket = await _basketService.GetReconciledBasketAsync(userId, cancellationToken);
         return Ok(basket ?? new CustomerBasket { UserId = userId });
     }
 

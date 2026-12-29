@@ -31,6 +31,10 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
                     .MaximumLength(250).WithMessage("Açık adres en fazla 250 karakter olabilir.");
             });
 
+        RuleFor(x => x.CouponCode)
+            .MaximumLength(50).WithMessage("Kupon kodu en fazla 50 karakter olabilir.")
+            .When(x => !string.IsNullOrWhiteSpace(x.CouponCode));
+
         RuleFor(x => x.OrderItems)
             .NotEmpty().WithMessage("Sipariş en az bir ürün içermelidir.")
             .Must(items => items != null && items.Count > 0).WithMessage("Sepet boş olamaz.");

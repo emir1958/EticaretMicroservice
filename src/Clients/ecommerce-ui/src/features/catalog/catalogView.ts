@@ -49,7 +49,7 @@ export const normalizeText = (text: string) =>
 export type SortKey = "featured" | NonNullable<ProductSearchParams["sort"]>;
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "featured", label: "En yeniler" },
+  { value: "featured", label: "Önerilen" },
   { value: "price-asc", label: "Fiyat: düşükten yükseğe" },
   { value: "price-desc", label: "Fiyat: yüksekten düşüğe" },
   { value: "discount", label: "İndirim oranı" },
@@ -57,10 +57,9 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 export const PRICE_RANGES = [
-  { value: "0-1000", label: "1.000 TL altı", min: 0, max: 1000 },
-  { value: "1000-2500", label: "1.000 – 2.500 TL", min: 1000, max: 2500 },
-  { value: "2500-5000", label: "2.500 – 5.000 TL", min: 2500, max: 5000 },
-  { value: "5000-", label: "5.000 TL üzeri", min: 5000, max: Infinity },
+  { value: "0-200", label: "200 TL altı", min: 0, max: 200 },
+  { value: "200-500", label: "200 – 500 TL", min: 200, max: 500 },
+  { value: "500-", label: "500 TL üzeri", min: 500, max: Infinity },
 ];
 
 export interface ProductFilters {

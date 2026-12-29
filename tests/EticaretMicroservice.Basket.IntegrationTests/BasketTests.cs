@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EticaretMicroservice.Basket.Api.Consumers;
 using EticaretMicroservice.Basket.Api.Models;
+using EticaretMicroservice.Basket.Api.Services;
 using EticaretMicroservice.Basket.IntegrationTests.Infrastructure;
 using EticaretMicroservice.Shared.Events;
 using FluentAssertions;
@@ -159,6 +160,63 @@ public class BasketTests(BasketApiFactory factory)
         var otherBasket = await GetBasketAsync(otherClient);
         otherBasket.UserId.Should().Be(otherUserId);
         otherBasket.Items.Should().BeEquivalentTo(new[] { otherItem });
+    }
+
+    [Fact]
+    public async Task Get_ProductRemovedFromCatalog_IsDroppedFromBasket()
+    {
+        var userId = Guid.NewGuid().ToString();
+        using var client = CreateClient(userId);
+        var kept = CreateItem("kept-product", 1, 10m);
+        await SaveBasketAsync(client, userId, kept, CreateItem("deleted-product", 2, 5m));
+        factory.Catalog.Serve(new CatalogProductSnapshot("kept-product", kept.ProductName, 10m, kept.ImageUrl!));
+
+        try
+        {
+            var basket = await GetBasketAsync(client);
+            basket.Items.Should().BeEquivalentTo(new[] { kept });
+        }
+        finally
+        {
+            factory.Catalog.Reset();
+        }
+    }
+
+    [Fact]
+    public async Task Get_ProductChangedInCatalog_ReturnsCurrentNameAndPrice()
+    {
+        var userId = Guid.NewGuid().ToString();
+        using var client = CreateClient(userId);
+        var saved = CreateItem("changed-product", 3, 10m);
+        await SaveBasketAsync(client, userId, saved);
+        factory.Catalog.Serve(new CatalogProductSnapshot("changed-product", "Yeni ad", 14m, "/images/yeni.png"));
+
+        try
+        {
+            var basket = await GetBasketAsync(client);
+            var item = basket.Items.Should().ContainSingle().Subject;
+            item.ProductName.Should().Be("Yeni ad");
+            item.Price.Should().Be(14m);
+            item.ImageUrl.Should().Be("/images/yeni.png");
+            item.Quantity.Should().Be(3);
+        }
+        finally
+        {
+            factory.Catalog.Reset();
+        }
+    }
+
+    [Fact]
+    public async Task Get_CatalogUnavailable_ReturnsSavedBasketUnchanged()
+    {
+        var userId = Guid.NewGuid().ToString();
+        using var client = CreateClient(userId);
+        var saved = CreateItem("any-product", 1, 10m);
+        await SaveBasketAsync(client, userId, saved);
+
+        var basket = await GetBasketAsync(client);
+
+        basket.Items.Should().BeEquivalentTo(new[] { saved });
     }
 
     private HttpClient CreateClient(string userId)

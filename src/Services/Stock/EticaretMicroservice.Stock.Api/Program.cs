@@ -37,8 +37,8 @@ builder.Services.AddHealthChecks()
         connectionString: builder.Configuration.GetConnectionString("DefaultConnection")!,
         name: "StockDb-SQL",
         tags: new[] { "db", "sql", "sqlserver" })
-    .AddRabbitMQ(
-        rabbitConnectionString: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
+    .AddRabbitMqHealthCheck(
+        amqpUri: $"amqp://{rabbitUser}:{rabbitPass}@{formattedRabbitHost}/",
         name: "Stock-RabbitMQ",
         tags: new[] { "messagebus", "rabbitmq" });
 

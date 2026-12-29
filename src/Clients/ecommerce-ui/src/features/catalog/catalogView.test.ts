@@ -13,6 +13,10 @@ import type { ProductWithStock } from "./types";
 const product = (overrides: Partial<ProductWithStock> & { id: string }): ProductWithStock => ({
   name: `Ürün ${overrides.id}`,
   description: "",
+  material: "",
+  dimensions: "",
+  color: "",
+  spinFrames: [],
   price: 1000,
   imageUrl: "",
   category: "Elektronik",
@@ -82,13 +86,13 @@ describe("listCategories", () => {
 
 describe("toProductSearchParams", () => {
   it("fiyat sınırlarını, indirim filtresini ve sayfayı aktarır", () => {
-    const params = new URLSearchParams("q=Işık&category=Diğer&price=0-1000&sale=1&sort=price-asc&page=8");
+    const params = new URLSearchParams("q=Işık&category=Diğer&price=200-500&sale=1&sort=price-asc&page=8");
 
     expect(toProductSearchParams(params, 12)).toEqual({
       q: "Işık",
       category: "Diğer",
-      minPrice: 0,
-      maxPrice: 1000,
+      minPrice: 200,
+      maxPrice: 500,
       onSale: true,
       sort: "price-asc",
       page: 8,
@@ -97,9 +101,9 @@ describe("toProductSearchParams", () => {
   });
 
   it("üst sınırı açık fiyat aralığında maxPrice göndermez", () => {
-    const params = toProductSearchParams(new URLSearchParams("price=5000-"), 12);
+    const params = toProductSearchParams(new URLSearchParams("price=500-"), 12);
 
-    expect(params.minPrice).toBe(5000);
+    expect(params.minPrice).toBe(500);
     expect(params.maxPrice).toBeUndefined();
   });
 
