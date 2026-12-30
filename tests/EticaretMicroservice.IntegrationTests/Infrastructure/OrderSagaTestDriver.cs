@@ -52,12 +52,13 @@ public class OrderSagaTestDriver
 
     public ITestHarness Harness => _factory.Services.GetTestHarness();
 
-    public async Task<CreatedOrder> CreateOrderAsync(int quantity = 1, string? buyerId = null)
+    public async Task<CreatedOrder> CreateOrderAsync(int quantity = 1, string? buyerId = null, string? couponCode = null)
     {
         buyerId ??= $"saga-buyer-{Guid.NewGuid():N}";
 
         var command = new CreateOrderCommand
         {
+            CouponCode = couponCode,
             Address = new AddressDto { ContactName = "Test Alıcı", City = "İstanbul", District = "Kadıköy", Street = "Moda Cad.", ZipCode = "34710", Line = "No:1" },
             OrderItems = new List<OrderItemDto>
             {

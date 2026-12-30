@@ -1,6 +1,8 @@
 using System.Globalization;
 using Iyzipay.Model;
+using Iyzipay.Model.V2.Transaction;
 using Iyzipay.Request;
+using Iyzipay.Request.V2;
 using Microsoft.Extensions.Options;
 using IyzicoAddress = Iyzipay.Model.Address;
 using IyzicoClientOptions = Iyzipay.Options;
@@ -147,9 +149,25 @@ public class IyzicoPaymentService : IPaymentService
             Ip = SandboxBuyerIp
         }, _client);
 
-        return IsSuccess(refund.Status)
-            ? (true, string.Empty)
-            : (false, $"İptal: {cancel.ErrorMessage}; iade: {refund.ErrorMessage}");
+        if (IsSuccess(refund.Status) || IsAlreadyRefunded(form.PaymentId))
+            return (true, string.Empty);
+
+        return (false, $"İptal: {cancel.ErrorMessage}; iade: {refund.ErrorMessage}");
+    }
+
+    // Önceki denemede iade yapılıp DB'ye yazılamadıysa iyzico ikinci isteği reddeder; para zaten dönmüştür.
+    // Sorgu başarısızsa false döner: karar verilmez, mesaj yeniden denenir.
+    private bool IsAlreadyRefunded(string paymentId)
+    {
+        var detail = TransactionDetail.Retrieve(new RetrieveTransactionDetailRequest
+        {
+            Locale = Locale.TR.ToString(),
+            PaymentId = paymentId
+        }, _client);
+
+        return IsSuccess(detail.Status)
+            && detail.Payments is { Count: > 0 }
+            && detail.Payments.All(p => p.PaymentRefundStatus == "TOTALLY_REFUNDED");
     }
 
     private static bool IsSuccess(string status) =>

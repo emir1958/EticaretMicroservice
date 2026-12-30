@@ -28,4 +28,9 @@ public class CouponRepository : ICouponRepository
 
         return affected == 1;
     }
+
+    public Task ReleaseAsync(string code, CancellationToken cancellationToken = default) =>
+        _context.Coupons
+            .Where(c => c.Code == code && c.UsedCount > 0)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedCount, c => c.UsedCount - 1), cancellationToken);
 }
